@@ -7,7 +7,9 @@ Reglas de aislamiento (spec, "Seguridad del arnés"):
   para el agente.
 - Ningún contenedor recibe variables de entorno del host (docker run no las
   hereda) ni credenciales.
-- La puntuación corre después, en otro contenedor, sobre una copia del repo final.
+- La puntuación corre después, en otros dos contenedores (las pruebas propias
+  del agente por un lado; compilación y pruebas ocultas y visibles por otro),
+  cada uno sobre su propia copia del repo final.
 """
 
 import shutil
@@ -88,16 +90,24 @@ class ContenedorAgente:
         docker("rm", "-f", self.nombre, timeout=60)
 
 
-# Orden deliberado: primero las pruebas propias del agente (código no confiable
-# que podría escribir en /salida), después lo que se puntúa, que sobrescribe sus
-# archivos. Cada paso tiene su propio tope de tiempo, para que un repo que se
-# cuelga no deje la puntuación sin resultado.
-SCRIPT_PUNTUACION = r"""
+# Dos contenedores, cada uno sobre su propia copia nueva del repo final:
+# - el de las pruebas propias del agente (código no confiable) no ve las pruebas
+#   ocultas ni la salida de la puntuación;
+# - el de la puntuación (compilación, pruebas ocultas y visibles) no ejecuta las
+#   pruebas del agente, así que un proceso que estas dejen en segundo plano no
+#   puede alterar lo que se puntúa.
+# Cada paso tiene su propio tope de tiempo, para que un repo que se cuelga no
+# deje la puntuación sin resultado.
+SCRIPT_PROPIAS = r"""
 cd /tmp
 if [ -d /repo/tests ]; then
   timeout -k 5 150 python -m pytest -p no:cacheprovider -q --rootdir=/repo /repo/tests --junitxml=/salida/propias.xml > /salida/propias.txt 2>&1
 fi
-rm -f /salida/compila.codigo /salida/ocultas.xml /salida/visibles.xml
+exit 0
+"""
+
+SCRIPT_PUNTUACION = r"""
+cd /tmp
 timeout -k 5 60 python - <<'EOF' > /salida/compila.txt 2>&1
 import pathlib, sys
 errores = 0
@@ -114,42 +124,82 @@ timeout -k 5 150 python -m pytest -p no:cacheprovider -q --rootdir=/visibles /vi
 exit 0
 """
 
+_BASE_PUNTUACION = [
+    "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+    "--user", "1000:1000",
+]
+
+
+def argumentos_propias(nombre: str, repo: Path, salida: Path) -> list[str]:
+    """Contenedor de las pruebas propias: solo su copia del repo y su carpeta de salida."""
+    return [
+        "run", "--rm", "--name", nombre, *_BASE_PUNTUACION,
+        "-v", f"{Path(repo).resolve()}:/repo",
+        "-v", f"{Path(salida).resolve()}:/salida",
+        IMAGEN, "bash", "-c", SCRIPT_PROPIAS,
+    ]
+
+
+def argumentos_puntuacion(nombre: str, repo: Path, ocultas: Path, visibles: Path, salida: Path) -> list[str]:
+    """Contenedor de lo que se puntúa: su copia del repo y las pruebas ocultas y visibles (solo lectura)."""
+    return [
+        "run", "--rm", "--name", nombre, *_BASE_PUNTUACION,
+        "-e", "REPO_DIR=/repo",
+        "-v", f"{Path(repo).resolve()}:/repo",
+        "-v", f"{Path(ocultas).resolve()}:/pruebas:ro",
+        "-v", f"{Path(visibles).resolve()}:/visibles:ro",
+        "-v", f"{Path(salida).resolve()}:/salida",
+        IMAGEN, "bash", "-c", SCRIPT_PUNTUACION,
+    ]
+
+
+def _correr_contenedor(args: list[str], que: str) -> None:
+    r = docker(*args, timeout=900)
+    if r.returncode != 0:
+        raise RuntimeError(f"falló el contenedor de {que}:\n" + r.stderr.decode("utf-8", "replace"))
+
+
+def _leer(carpeta: Path, nombre_archivo: str):
+    p = carpeta / nombre_archivo
+    return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
+
 
 def correr_pruebas(repo: Path, ocultas: Path, visibles: Path, trabajo: Path) -> dict:
-    """Copia el repo y las pruebas a `trabajo/` y las corre en un contenedor nuevo sin red.
-    Devuelve los textos crudos (JUnit XML y salidas)."""
+    """Corre lo que se puntúa y las pruebas propias en dos contenedores nuevos y sin red,
+    cada uno sobre su propia copia del repo. Devuelve los textos crudos (JUnit XML y salidas).
+
+    trabajo/puntuacion/{repo,pruebas-ocultas,pruebas-visibles,salida}
+    trabajo/propias/{repo,salida}
+    """
     trabajo.mkdir(parents=True, exist_ok=True)
-    repo_c = copiar_repo(repo, trabajo / "repo")
-    ocultas_c = copiar_repo(ocultas, trabajo / "pruebas-ocultas")
-    visibles_c = copiar_repo(visibles, trabajo / "pruebas-visibles")
-    salida = trabajo / "salida"
-    salida.mkdir()
 
-    nombre = f"la-puntuar-{uuid.uuid4().hex[:10]}"
-    r = docker(
-        "run", "--rm", "--name", nombre,
-        "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-        "--user", "1000:1000",
-        "-e", "REPO_DIR=/repo",
-        "-v", f"{repo_c.resolve()}:/repo",
-        "-v", f"{ocultas_c.resolve()}:/pruebas:ro",
-        "-v", f"{visibles_c.resolve()}:/visibles:ro",
-        "-v", f"{salida.resolve()}:/salida",
-        IMAGEN, "bash", "-c", SCRIPT_PUNTUACION,
-        timeout=900,
+    dir_p = trabajo / "puntuacion"
+    dir_p.mkdir()
+    repo_p = copiar_repo(repo, dir_p / "repo")
+    ocultas_c = copiar_repo(ocultas, dir_p / "pruebas-ocultas")
+    visibles_c = copiar_repo(visibles, dir_p / "pruebas-visibles")
+    salida_p = dir_p / "salida"
+    salida_p.mkdir()
+    _correr_contenedor(
+        argumentos_puntuacion(f"la-puntuar-{uuid.uuid4().hex[:10]}", repo_p, ocultas_c, visibles_c, salida_p),
+        "puntuación",
     )
-    if r.returncode != 0:
-        raise RuntimeError("falló el contenedor de puntuación:\n" + r.stderr.decode("utf-8", "replace"))
 
-    def leer(nombre_archivo):
-        p = salida / nombre_archivo
-        return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
+    dir_a = trabajo / "propias"
+    dir_a.mkdir()
+    repo_a = copiar_repo(repo, dir_a / "repo")
+    salida_a = dir_a / "salida"
+    salida_a.mkdir()
+    hay_propias = (repo_a / "tests").is_dir()
+    if hay_propias:
+        _correr_contenedor(argumentos_propias(f"la-propias-{uuid.uuid4().hex[:10]}", repo_a, salida_a),
+                           "pruebas propias")
 
     return {
-        "compila": leer("compila.codigo") == "0",
-        "compila_salida": leer("compila.txt"),
-        "ocultas_xml": leer("ocultas.xml"),
-        "visibles_xml": leer("visibles.xml"),
-        "propias_xml": leer("propias.xml"),
-        "hay_pruebas_propias": (repo_c / "tests").is_dir(),
+        "compila": _leer(salida_p, "compila.codigo") == "0",
+        "compila_salida": _leer(salida_p, "compila.txt"),
+        "ocultas_xml": _leer(salida_p, "ocultas.xml"),
+        "visibles_xml": _leer(salida_p, "visibles.xml"),
+        "propias_xml": _leer(salida_a, "propias.xml"),
+        "hay_pruebas_propias": hay_propias,
     }
