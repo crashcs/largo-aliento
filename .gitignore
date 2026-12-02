@@ -1,0 +1,13 @@
+# Credenciales: nunca al repo
+.env
+.env.*
+
+# Salidas de ejecuciones y puntuaciones
+ejecuciones/
+
+# Cachés
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/

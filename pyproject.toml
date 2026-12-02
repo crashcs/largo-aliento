@@ -1,0 +1,10 @@
+[project]
+name = "largo-aliento"
+version = "0.1.0"
+description = "Evaluación de agentes de código en tareas largas y abiertas (hito 1: arnés mínimo)"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.optional-dependencies]
+# Solo para --modelo claude. El modelo de reemplazo, la puntuación y las pruebas no lo necesitan.
+claude = ["anthropic>=2.9"]
