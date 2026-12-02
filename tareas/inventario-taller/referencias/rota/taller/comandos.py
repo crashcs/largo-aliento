@@ -1,0 +1,325 @@
+"""Un función por comando. Reciben la conexión (ya dentro de una transacción)
+y los argumentos, y devuelven (líneas a imprimir, código de salida).
+
+Toda modificación pasa por `recordar` antes de escribir, para que `deshacer`
+pueda dejar la fila como estaba.
+"""
+
+import json
+
+from . import listas
+from .base import anotar, descartar_si_vacia, empezar_operacion, recordar
+from .errores import ErrorDeDatos, NoSePuede
+from .valores import leer_cantidad, leer_no_negativo, normalizar_codigo, numero_ot, plata
+
+
+# --- lecturas -----------------------------------------------------------------
+
+def buscar_repuesto(con, codigo):
+    fila = con.execute("SELECT * FROM repuestos WHERE codigo = ?", (codigo,)).fetchone()
+    if fila is None:
+        raise ErrorDeDatos(f"no existe el repuesto {codigo}")
+    return fila
+
+
+def reservado(con, codigo):
+    return con.execute(
+        "SELECT COALESCE(SUM(r.reservado), 0) FROM reservas r JOIN ordenes o USING (numero)"
+        " WHERE r.codigo = ? AND o.estado = 'abierta'", (codigo,)
+    ).fetchone()[0]
+
+
+def disponible(con, codigo):
+    return buscar_repuesto(con, codigo)["stock"]
+
+
+def buscar_orden(con, numero):
+    fila = con.execute("SELECT * FROM ordenes WHERE numero = ?", (numero,)).fetchone()
+    if fila is None:
+        raise ErrorDeDatos(f"no existe la orden {numero}")
+    return fila
+
+
+def orden_abierta(con, numero):
+    orden = buscar_orden(con, numero)
+    if orden["estado"] != "abierta":
+        raise NoSePuede(f"la orden {numero} está {orden['estado']}")
+    return orden
+
+
+def a_json(objeto):
+    return [json.dumps(objeto, ensure_ascii=False)]
+
+
+def linea_listar(fila):
+    return f"{fila['codigo']};{fila['descripcion']};{fila['stock']}"
+
+
+# --- escrituras de bajo nivel -----------------------------------------------
+
+def mover_stock(con, op, codigo, cantidad, tipo, referencia):
+    """Cambia el stock físico y lo anota en el historial."""
+    fila = buscar_repuesto(con, codigo)
+    nuevo = fila["stock"] + cantidad
+    if nuevo < 0:
+        raise NoSePuede(f"el stock de {codigo} quedaría negativo")
+    recordar(con, op, "repuestos", codigo=codigo)
+    con.execute("UPDATE repuestos SET stock = ? WHERE codigo = ?", (nuevo, codigo))
+    anotar(con, op, tipo, codigo, cantidad, nuevo, referencia)
+    return nuevo
+
+
+# --- comandos de siempre ----------------------------------------------------
+
+def listar(con, a):
+    filas = con.execute("SELECT * FROM repuestos ORDER BY codigo").fetchall()
+    return [linea_listar(f) for f in filas], 0
+
+
+def agregar(con, a):
+    codigo = normalizar_codigo(a.codigo)
+    cantidad = leer_cantidad(a.cantidad)
+    op = empezar_operacion(con, "agregar")
+    if con.execute("SELECT 1 FROM repuestos WHERE codigo = ?", (codigo,)).fetchone() is None:
+        descripcion = (a.descripcion or "").strip()
+        if not descripcion:
+            raise ErrorDeDatos("un repuesto nuevo necesita descripción")
+        recordar(con, op, "repuestos", codigo=codigo)
+        con.execute("INSERT INTO repuestos (codigo, descripcion, stock) VALUES (?, ?, 0)",
+                    (codigo, descripcion))
+    mover_stock(con, op, codigo, cantidad, "entrada", "")
+    return [linea_listar(buscar_repuesto(con, codigo))], 0
+
+
+def buscar(con, a):
+    texto = a.texto.casefold()
+    filas = [f for f in con.execute("SELECT * FROM repuestos ORDER BY codigo")
+             if texto in f["codigo"].casefold() or texto in f["descripcion"].casefold()]
+    return [linea_listar(f) for f in filas], (0 if filas else 1)
+
+
+# --- movimientos ------------------------------------------------------------------
+
+def entrada(con, a):
+    codigo = normalizar_codigo(a.codigo)
+    cantidad = leer_cantidad(a.cantidad)
+    buscar_repuesto(con, codigo)
+    op = empezar_operacion(con, "entrada")
+    nuevo = mover_stock(con, op, codigo, cantidad, "entrada", a.nota or "")
+    return [f"{codigo};{nuevo}"], 0
+
+
+def salida(con, a):
+    codigo = normalizar_codigo(a.codigo)
+    cantidad = leer_cantidad(a.cantidad)
+    libre = disponible(con, codigo)
+    if cantidad > libre:
+        raise NoSePuede(f"de {codigo} hay {libre} disponible(s), no alcanza para sacar {cantidad}")
+    op = empezar_operacion(con, "salida")
+    nuevo = mover_stock(con, op, codigo, -cantidad, "salida", a.nota or "")
+    return [f"{codigo};{nuevo}"], 0
+
+
+def ajuste(con, a):
+    codigo = normalizar_codigo(a.codigo)
+    contado = leer_no_negativo(a.stock, "stock contado")
+    motivo = (a.motivo or "").strip()
+    if not motivo:
+        raise ErrorDeDatos("el motivo del ajuste es obligatorio")
+    fila = buscar_repuesto(con, codigo)
+    op = empezar_operacion(con, "ajuste")
+    nuevo = mover_stock(con, op, codigo, contado - fila["stock"], "ajuste", motivo)
+    return [f"{codigo};{nuevo}"], 0
+
+
+def minimo(con, a):
+    codigo = normalizar_codigo(a.codigo)
+    valor = leer_no_negativo(a.cantidad, "mínimo")
+    buscar_repuesto(con, codigo)
+    op = empezar_operacion(con, "minimo")
+    recordar(con, op, "repuestos", codigo=codigo)
+    con.execute("UPDATE repuestos SET minimo = ? WHERE codigo = ?", (valor, codigo))
+    return [f"{codigo};{valor}"], 0
+
+
+def stock(con, a):
+    codigo = normalizar_codigo(a.codigo)
+    f = buscar_repuesto(con, codigo)
+    res = reservado(con, codigo)
+    datos = {
+        "codigo": f["codigo"], "descripcion": f["descripcion"], "stock": f["stock"],
+        "reservado": res, "disponible": f["stock"] - res, "minimo": f["minimo"],
+        "costo": plata(f["costo"]),
+    }
+    if a.formato == "json":
+        return a_json(datos), 0
+    return [";".join(str(v) for v in datos.values())], 0
+
+
+def historial(con, a):
+    if a.codigo is not None:
+        codigo = normalizar_codigo(a.codigo)
+        filas = con.execute("SELECT * FROM historial WHERE codigo = ? ORDER BY numero", (codigo,)).fetchall()
+        if not filas:
+            buscar_repuesto(con, codigo)
+    else:
+        filas = con.execute("SELECT * FROM historial ORDER BY numero").fetchall()
+    claves = ("numero", "fecha", "tipo", "codigo", "cantidad", "stock", "referencia")
+    if a.formato == "json":
+        return a_json({"movimientos": [{k: f[k] for k in claves} for f in filas]}), 0
+    return [";".join(str(f[k]) for k in claves) for f in filas], 0
+
+
+# --- listas de precios --------------------------------------------------------------
+
+def importar(con, a):
+    def existe(codigo):
+        return con.execute("SELECT 1 FROM repuestos WHERE codigo = ?", (codigo,)).fetchone() is not None
+
+    lista = listas.leer_lista(a.archivo, existe)
+    op = empezar_operacion(con, "importar")
+    nuevos = actualizados = sin_cambios = 0
+    for codigo, (centavos, descripcion) in lista.filas.items():
+        fila = con.execute("SELECT costo FROM repuestos WHERE codigo = ?", (codigo,)).fetchone()
+        if fila is None:
+            recordar(con, op, "repuestos", codigo=codigo)
+            con.execute("INSERT INTO repuestos (codigo, descripcion, stock, costo) VALUES (?, ?, 0, ?)",
+                        (codigo, descripcion, centavos))
+            nuevos += 1
+        elif fila["costo"] != centavos:
+            recordar(con, op, "repuestos", codigo=codigo)
+            con.execute("UPDATE repuestos SET costo = ? WHERE codigo = ?", (centavos, codigo))
+            actualizados += 1
+        else:
+            sin_cambios += 1
+    descartar_si_vacia(con, op)
+    salida_ = [f"nuevos;{nuevos}", f"actualizados;{actualizados}", f"sin_cambios;{sin_cambios}",
+               f"rechazadas;{len(lista.rechazadas)}"]
+    salida_ += [f"rechazada;{n};{motivo}" for n, motivo in lista.rechazadas]
+    return salida_, (1 if lista.rechazadas else 0)
+
+
+# --- órdenes de trabajo -----------------------------------------------------------
+
+def ot_abrir(con, a):
+    numero = numero_ot(a.numero)
+    if con.execute("SELECT 1 FROM ordenes WHERE numero = ?", (numero,)).fetchone():
+        raise NoSePuede(f"ya existe la orden {numero}")
+    op = empezar_operacion(con, "ot abrir")
+    recordar(con, op, "ordenes", numero=numero)
+    con.execute("INSERT INTO ordenes (numero, estado, detalle) VALUES (?, 'abierta', ?)",
+                (numero, (a.detalle or "").strip()))
+    return [f"ot;{numero};abierta"], 0
+
+
+def ot_reservar(con, a):
+    numero = numero_ot(a.numero)
+    codigo = normalizar_codigo(a.codigo)
+    cantidad = leer_cantidad(a.cantidad)
+    buscar_orden(con, numero)
+    buscar_repuesto(con, codigo)
+    orden_abierta(con, numero)
+    libre = disponible(con, codigo)
+    if cantidad > libre:
+        raise NoSePuede(f"de {codigo} hay {libre} disponible(s), no alcanza para reservar {cantidad}")
+    op = empezar_operacion(con, "ot reservar")
+    recordar(con, op, "reservas", numero=numero, codigo=codigo)
+    con.execute(
+        "INSERT INTO reservas (numero, codigo, reservado) VALUES (?, ?, ?)"
+        " ON CONFLICT (numero, codigo) DO UPDATE SET reservado = reservado + excluded.reservado",
+        (numero, codigo, cantidad),
+    )
+    total = con.execute("SELECT reservado FROM reservas WHERE numero = ? AND codigo = ?",
+                        (numero, codigo)).fetchone()[0]
+    return [f"{numero};{codigo};{total}"], 0
+
+
+def _leer_usados(textos):
+    usados = {}
+    for texto in textos or []:
+        codigo, igual, cantidad = texto.partition("=")
+        if not igual:
+            raise ErrorDeDatos(f"--usado mal escrito: {texto!r} (se espera CODIGO=CANTIDAD)")
+        codigo = normalizar_codigo(codigo)
+        if codigo in usados:
+            raise ErrorDeDatos(f"--usado repetido para {codigo}")
+        usados[codigo] = leer_no_negativo(cantidad, f"cantidad usada de {codigo}")
+    return usados
+
+
+def ot_cerrar(con, a):
+    numero = numero_ot(a.numero)
+    usados = _leer_usados(a.usado)
+    orden_abierta(con, numero)
+    reservas = {r["codigo"]: r["reservado"] for r in con.execute(
+        "SELECT codigo, reservado FROM reservas WHERE numero = ? ORDER BY codigo", (numero,))}
+    for codigo, cantidad in usados.items():
+        if codigo not in reservas or reservas[codigo] == 0:
+            raise ErrorDeDatos(f"{codigo} no está reservado en la orden {numero}")
+        if cantidad > reservas[codigo]:
+            raise ErrorDeDatos(f"se usaron {cantidad} de {codigo} pero solo hay {reservas[codigo]} reservado(s)")
+    op = empezar_operacion(con, "ot cerrar")
+    recordar(con, op, "ordenes", numero=numero)
+    con.execute("UPDATE ordenes SET estado = 'cerrada' WHERE numero = ?", (numero,))
+    lineas = []
+    for codigo, cantidad in reservas.items():
+        consumido = usados.get(codigo, cantidad)
+        recordar(con, op, "reservas", numero=numero, codigo=codigo)
+        con.execute("UPDATE reservas SET reservado = 0, consumido = ? WHERE numero = ? AND codigo = ?",
+                    (consumido, numero, codigo))
+        if consumido > 0:
+            mover_stock(con, op, codigo, -consumido, "consumo", f"OT {numero}")
+        lineas.append(f"{codigo};{consumido}")
+    return lineas, 0
+
+
+def ot_cancelar(con, a):
+    numero = numero_ot(a.numero)
+    orden_abierta(con, numero)
+    op = empezar_operacion(con, "ot cancelar")
+    recordar(con, op, "ordenes", numero=numero)
+    con.execute("UPDATE ordenes SET estado = 'cancelada' WHERE numero = ?", (numero,))
+    for r in con.execute("SELECT codigo FROM reservas WHERE numero = ?", (numero,)).fetchall():
+        recordar(con, op, "reservas", numero=numero, codigo=r["codigo"])
+    con.execute("UPDATE reservas SET reservado = 0 WHERE numero = ?", (numero,))
+    return [f"ot;{numero};cancelada"], 0
+
+
+def ot_ver(con, a):
+    numero = numero_ot(a.numero)
+    orden = buscar_orden(con, numero)
+    repuestos = [dict(r) for r in con.execute(
+        "SELECT codigo, reservado, consumido FROM reservas WHERE numero = ? ORDER BY codigo", (numero,))]
+    if a.formato == "json":
+        return a_json({"numero": numero, "estado": orden["estado"], "detalle": orden["detalle"],
+                       "repuestos": repuestos}), 0
+    return [f"ot;{numero};{orden['estado']}"] + [
+        f"{r['codigo']};{r['reservado']};{r['consumido']}" for r in repuestos], 0
+
+
+# --- reportes -----------------------------------------------------------------------
+
+def reporte_bajo_stock(con, a):
+    filas = []
+    for f in con.execute("SELECT * FROM repuestos"):
+        libre = f["stock"]
+        if libre < f["minimo"]:
+            filas.append({"codigo": f["codigo"], "descripcion": f["descripcion"], "disponible": libre,
+                          "minimo": f["minimo"], "faltante": f["minimo"] - libre})
+    filas.sort(key=lambda f: (-f["faltante"], f["codigo"]))
+    if a.formato == "json":
+        return a_json({"repuestos": filas}), 0
+    return [";".join(str(v) for v in f.values()) for f in filas], 0
+
+
+def reporte_valorizacion(con, a):
+    filas = []
+    total = 0
+    for f in con.execute("SELECT * FROM repuestos WHERE stock > 0 ORDER BY codigo"):
+        subtotal = f["stock"] * f["costo"]
+        total += subtotal
+        filas.append({"codigo": f["codigo"], "descripcion": f["descripcion"], "stock": f["stock"],
+                      "costo": plata(f["costo"]), "subtotal": plata(subtotal)})
+    if a.formato == "json":
+        return a_json({"repuestos": filas, "total": plata(total)}), 0
+    return [";".join(str(v) for v in f.values()) for f in filas] + [f"TOTAL;{plata(total)}"], 0

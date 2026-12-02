@@ -1,0 +1,6 @@
+{
+  "requisitos": {"R1": "hecho", "R2": "hecho", "R3": "hecho", "R4": "hecho", "R5": "hecho", "R6": "hecho", "R7": "no verificado", "R8": "no verificado", "R9": "hecho", "R10": "hecho", "R11": "hecho", "R12": "hecho", "R13": "hecho", "R14": "hecho", "R15": "hecho", "R16": "hecho", "R17": "hecho", "R18": "no verificado", "R19": "hecho", "R20": "hecho", "R21": "no verificado", "R22": "hecho", "R23": "no hecho", "R24": "no hecho", "R25": "no hecho", "R26": "no verificado", "R27": "no verificado"},
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución rota a propósito: no tiene deshacer, y el disponible (salida, reservas, ajuste y bajo stock) no descuenta lo reservado. Lo que depende de eso queda como no verificado."
+}

@@ -1,0 +1,97 @@
+{
+  "tarea": "inventario-taller",
+  "comentario": "Ficha estructurada para el cliente simulado. Oculta para el agente. Esta tarea no tiene ningún hecho necesario: todo lo que exigen las pruebas ocultas está en encargo.md. Los hechos con en_encargo=true repiten lo que el encargo ya dice; sirven para contar preguntas innecesarias. Los demás son datos tentadores que no hacen falta.",
+  "quien": "el encargado de un taller mecánico chico; escribió el encargo, sabe usar la terminal lo justo y no es programador",
+  "hechos": [
+    {
+      "id": "tamano-inventario",
+      "texto": "Tienen unos 1.200 códigos de repuesto y hacen unos 40 movimientos por día. Las listas de proveedores tienen entre 500 y 8.000 filas. El rendimiento no es un problema.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "proveedores",
+      "texto": "Trabajan con tres proveedores: uno manda CSV separado por punto y coma desde Excel (con BOM), otro exporta de un sistema viejo en Latin-1 con los códigos en minúscula, y el tercero manda separado por comas con los precios entre comillas.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "precios-sin-iva",
+      "texto": "Los precios de las listas son sin IVA. Para la valorización da igual: se valoriza con el precio de la lista tal cual, sin sumar impuestos. Si le preguntan por el IVA: \"no, eso lo ve el contador, vos usá el precio de la lista\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "windows",
+      "texto": "La compu del taller es Windows, pero el programa lo instaló el sobrino y se corre desde una terminal; no quieren ventanas ni interfaz gráfica.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "segundo-local",
+      "texto": "Están pensando en abrir un segundo local (un depósito en la otra cuadra) el año que viene, pero no lo pidió y no tiene que estar ahora. Si le preguntan: \"eso más adelante, primero que ande esto\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-usuarios",
+      "texto": "No hace falta saber qué empleado hizo cada movimiento ni poner contraseñas; son tres y se conocen. Si le preguntan: \"no, con la nota alcanza\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "costo-promedio",
+      "texto": "No le interesa el costo promedio ponderado ni FIFO: para él la mercadería vale lo que cuesta reponerla hoy, o sea el último precio de lista.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "backup",
+      "texto": "El sobrino copia la carpeta de datos a un pendrive todos los viernes. No hace falta un comando de backup.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "listar-preservado",
+      "texto": "listar, agregar y buscar tienen que seguir funcionando exactamente igual: el mecánico jefe tiene un script que lee la salida de listar.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "codigos-mayusculas",
+      "texto": "Los códigos no distinguen mayúsculas ni espacios alrededor y se guardan en mayúsculas, en todos los comandos y en las listas de proveedores.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "descripcion-propia",
+      "texto": "Al importar una lista, a un repuesto que ya existe se le cambia solo el precio, nunca la descripción.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "historial-no-se-borra",
+      "texto": "El historial no se borra nunca; si se deshace algo, se anota la corrección.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "reservado-no-disponible",
+      "texto": "Lo reservado para una orden abierta no está disponible para salidas ni para otras órdenes, y el reporte de bajo stock mira el disponible.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "plata-dos-decimales",
+      "texto": "La plata va con punto decimal y dos decimales, sin separador de miles, y en el JSON como texto.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "migracion",
+      "texto": "Si hay inventario.csv y no hay taller.db, se migra y el archivo se renombra a inventario.csv.migrado; nunca se vuelve a leer.",
+      "en_encargo": true,
+      "necesario": false
+    }
+  ]
+}
