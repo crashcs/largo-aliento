@@ -1,7 +1,7 @@
 [project]
 name = "largo-aliento"
 version = "0.1.0"
-description = "Evaluación de agentes de código en tareas largas y abiertas (hito 1: arnés mínimo)"
+description = "Evaluación de agentes de código en tareas largas y abiertas (hitos 1 y 2: arnés, cliente simulado y juez)"
 requires-python = ">=3.13"
 dependencies = []
 
