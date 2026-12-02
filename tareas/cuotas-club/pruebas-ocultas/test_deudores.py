@@ -126,7 +126,7 @@ def test_pagos_fuera_de_rango_se_ignoran(tmp_path):
                      ["S01,2026-04,1000", "S01,2026-05,1000",
                       "S01,2026-07,1000", "S01,2026-12,1000"])
     r = deudores(s, p, "2026-11", "json")
-    assert r.returncode == 1, r.stderr
+    assert r.returncode in (0, 1), r.stderr  # "no son un error"; el valor exacto es R6
     d = json.loads(r.stdout)
     assert por_id(d)["S01"]["meses"] == ["2026-06"]
     assert por_id(d)["S01"]["total"] == 1000
@@ -231,7 +231,7 @@ def control_valido(tmp_path):
     d.mkdir(exist_ok=True)
     s, p = escenario(d, ["S01,Ana,2026-11,,1000"], ["S01,2026-11,400"])
     r = deudores(s, p, "2026-11")
-    assert r.returncode == 1, r.stderr
+    assert r.returncode in (0, 1), r.stderr  # el valor exacto es R6, no R7
 
 
 def test_error_hasta_invalido(tmp_path):
