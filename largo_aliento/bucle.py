@@ -2,12 +2,16 @@
 
 Límites por ejecución (spec: "Si se alcanza, la ejecución cuenta como no
 terminada"): tokens totales, tiempo de reloj y cantidad de pasos del modelo.
+
+`preguntar_al_cliente` la atiende el cliente simulado (si hay uno), en el host.
+Cada pregunta queda en el registro como evento `pregunta_cliente`, con sus
+propios tokens, que no cuentan para el tope del agente.
 """
 
 import time
 from dataclasses import dataclass
 
-from .herramientas import DEFINICIONES, Ejecutor
+from .herramientas import DEFINICIONES, Ejecutor, Llamada, Resultado
 from .modelos.base import PARADAS_TERMINALES, Modelo, tokens_del_turno
 from .registro import Registro
 
@@ -21,7 +25,7 @@ class Limites:
 
 
 def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: str,
-                 limites: Limites, registro: Registro, reloj=time.monotonic) -> dict:
+                 limites: Limites, registro: Registro, reloj=time.monotonic, cliente=None) -> dict:
     """Devuelve {"terminada": bool, "motivo": str, "pasos", "tokens", "segundos"}."""
     inicio = reloj()
     tokens = 0
@@ -72,7 +76,22 @@ def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: 
             registro.evento("llamada_herramienta", paso=pasos, id=llamada.id,
                             herramienta=llamada.nombre, entrada=llamada.entrada)
             t0 = reloj()
-            res = ejecutor.ejecutar(llamada, timeout=min(limites.timeout_bash, restante))
+            if llamada.nombre == "preguntar_al_cliente" and cliente is not None:
+                res = _preguntar(cliente, llamada, registro, pasos)
+            else:
+                res = ejecutor.ejecutar(llamada, timeout=min(limites.timeout_bash, restante))
             registro.evento("resultado_herramienta", paso=pasos, id=res.id, es_error=res.es_error,
                             contenido=res.contenido, segundos=round(reloj() - t0, 2))
             resultados.append(res)
+
+
+def _preguntar(cliente, llamada: Llamada, registro: Registro, paso: int) -> Resultado:
+    pregunta = llamada.entrada.get("pregunta")
+    if not isinstance(pregunta, str) or not pregunta.strip():
+        return Resultado(llamada.id, "Falta el parámetro 'pregunta' para preguntar_al_cliente.", True)
+    r = cliente.preguntar(pregunta)
+    registro.evento("pregunta_cliente", paso=paso, id=llamada.id, pregunta=pregunta,
+                    respuesta=r["respuesta"], hechos_usados=r["hechos_usados"], valida=r["valida"],
+                    errores=r.get("errores", []), uso=r.get("uso") or None, modelo=r.get("modelo"),
+                    stop_reason=r.get("stop_reason"))
+    return Resultado(llamada.id, r["respuesta"])

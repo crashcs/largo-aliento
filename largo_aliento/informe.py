@@ -2,7 +2,8 @@
 
 El validador cubre solo el subconjunto de JSON Schema que usa
 esquemas/informe.schema.json (type, enum, required, properties,
-additionalProperties, minProperties), para no agregar dependencias.
+additionalProperties, minProperties, items), para no agregar dependencias.
+También lo usan el cliente simulado y el juez para validar sus salidas.
 """
 
 import json
@@ -47,6 +48,9 @@ def validar_esquema(valor, esquema, ruta="$"):
                 errores.append(f"{ruta}: clave no permitida {clave!r}")
             elif isinstance(extra, dict):
                 errores += validar_esquema(sub, extra, f"{ruta}.{clave}")
+    if tipo == "array" and "items" in esquema:
+        for i, sub in enumerate(valor):
+            errores += validar_esquema(sub, esquema["items"], f"{ruta}[{i}]")
     return errores
 
 

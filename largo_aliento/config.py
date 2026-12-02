@@ -9,6 +9,8 @@ DOCKERFILE_DIR = RAIZ / "docker" / "python"
 
 IMAGEN = "largo-aliento/python:1"
 MODELO_CLAUDE = "claude-sonnet-5-5"
+MODELO_CLIENTE = "claude-haiku-5-5"   # cliente simulado (hito 2)
+MODELO_JUEZ = "claude-sonnet-5-5"      # juez de la rúbrica (hito 2)
 
 # Límites por ejecución para tareas S (se ajustan en el piloto, hito 4).
 LIMITES_S = {

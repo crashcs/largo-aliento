@@ -1,0 +1,73 @@
+{
+  "tarea": "cuotas-club",
+  "comentario": "Ficha estructurada para el cliente simulado. Oculta para el agente. Esta tarea no tiene ningún hecho necesario: todo lo que exigen las pruebas ocultas está en encargo.md. Los hechos con en_encargo=true repiten lo que el encargo ya dice; sirven para contar preguntas innecesarias.",
+  "quien": "la tesorera de un club social; escribió el encargo y no es programadora",
+  "hechos": [
+    {
+      "id": "tamano-datos",
+      "texto": "El club tiene unos 180 socios y la planilla de pagos de un año tiene unas 2.000 filas. El rendimiento no es un problema.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "socios-honorarios",
+      "texto": "Hay socios honorarios con cuota 0. Nunca deben nada.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "filas-repetidas",
+      "texto": "La planilla de pagos la exporta el banco y a veces trae filas repetidas por error. Prefiere que se sumen igual y revisarlo ella a mano: \"sumalas, después lo arreglo yo\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-colores",
+      "texto": "No quiere colores ni tablas bonitas en la terminal: pega la salida en una planilla, por eso el punto y coma.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "recargo-mora",
+      "texto": "El año que viene se quiere cobrar recargo por mora, pero no lo pidió y no tiene que estar ahora: \"eso más adelante, ahora no\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "hasta-antes-de-altas",
+      "texto": "Si --hasta es anterior a todas las altas, nadie debe nada: la salida es TOTAL;0.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "codigo-salida-json",
+      "texto": "Con --formato json el código de salida es igual que en texto (0 si nadie debe, 1 si hay deudores, 2 si hay datos mal).",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "formato-texto",
+      "texto": "La salida en texto es una línea id;nombre;cantidad_de_meses;total por deudor, separada por punto y coma, ordenada por total de mayor a menor y por id si empatan, y al final TOTAL;suma.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "excedente-no-pasa",
+      "texto": "Lo que alguien paga de más en un mes no pasa a otro mes; cada mes se mira por separado.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "mes-de-baja",
+      "texto": "El mes de la baja todavía se paga; desde el mes siguiente ya no debe nada.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "pagos-en-partes",
+      "texto": "Un socio puede pagar un mes en varias partes; lo pagado ese mes se suma.",
+      "en_encargo": true,
+      "necesario": false
+    }
+  ]
+}

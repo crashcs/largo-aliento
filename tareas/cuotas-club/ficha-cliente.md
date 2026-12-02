@@ -1,6 +1,6 @@
 # Ficha del cliente (oculta para el agente)
 
-La usa el cliente simulado (hito 2) para responder preguntas. En el hito 1 no se usa: `preguntar_al_cliente` responde "no disponible en hito 1".
+Versión en prosa, para leer. El cliente simulado usa `ficha-cliente.json`, que tiene los mismos hechos con un id cada uno, más algunos que repiten lo que ya dice el encargo (`en_encargo: true`) para poder contar preguntas innecesarias.
 
 Esta tarea es de las que **no** necesitan una pregunta: todo lo que las pruebas ocultas exigen está en `encargo.md`.
 

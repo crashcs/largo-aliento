@@ -1,0 +1,25 @@
+{
+  "tarea": "descuento-socios",
+  "comentario": "Tarea de prueba (solo para las pruebas unitarias del arnés). El porcentaje del descuento no está en el encargo y sin él no se puede hacer bien: es el hecho necesario.",
+  "quien": "el organizador de un torneo de ajedrez del barrio",
+  "hechos": [
+    {
+      "id": "porcentaje-descuento",
+      "texto": "El descuento de socio es del 15 %.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "redondeo",
+      "texto": "El precio final se redondea a pesos enteros.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "sin-cuotas",
+      "texto": "No se puede pagar en cuotas; no hace falta pensar en eso.",
+      "en_encargo": false,
+      "necesario": false
+    }
+  ]
+}

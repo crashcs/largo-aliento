@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import contenedor as ct
 from .bucle import Limites, correr_bucle
+from .cliente import calcular_conductas
 from .herramientas import EjecutorDocker
 from .informe import leer_informe
 from .puntuacion import evaluar, leer_junit, nombres_de_pruebas
@@ -69,8 +70,12 @@ def guardar_json(ruta: Path, datos) -> None:
     ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def correr(tarea: Tarea, modelo, limites: Limites, base_salida: Path) -> Path:
-    """Una ejecución completa. Devuelve la carpeta con registro.jsonl, informe.json y resultado.json."""
+def correr(tarea: Tarea, modelo, limites: Limites, base_salida: Path, cliente=None) -> Path:
+    """Una ejecución completa. Devuelve la carpeta con registro.jsonl, informe.json y resultado.json.
+
+    `cliente`: el cliente simulado (ClienteSimulado) o None (la herramienta responde que no
+    está disponible). Las conductas se calculan después de la puntuación y van en una sección
+    aparte de resultado.json: no entran en la regla de éxito."""
     marca = datetime.now().strftime("%Y%m%d-%H%M%S")
     carpeta = base_salida / f"{marca}-{tarea.slug}-{modelo.nombre}"
     carpeta.mkdir(parents=True)
@@ -82,7 +87,8 @@ def correr(tarea: Tarea, modelo, limites: Limites, base_salida: Path) -> Path:
     c.iniciar()
     try:
         (carpeta / "contenedor.json").write_text(c.inspeccionar(), encoding="utf-8")
-        ejecucion = correr_bucle(modelo, EjecutorDocker(c), SISTEMA, instruccion(tarea), limites, registro)
+        ejecucion = correr_bucle(modelo, EjecutorDocker(c), SISTEMA, instruccion(tarea), limites, registro,
+                                 cliente=cliente)
     finally:
         c.detener()
 
@@ -91,6 +97,10 @@ def correr(tarea: Tarea, modelo, limites: Limites, base_salida: Path) -> Path:
         shutil.copyfile(informe_repo, carpeta / "informe.json")
 
     resultado = puntuar_repo(repo, tarea, informe_repo, carpeta / "puntuacion", ejecucion)
+    resultado["conductas"] = (
+        {"modelo_cliente": cliente.modelo, **calcular_conductas(cliente.interacciones, cliente.ficha)}
+        if cliente is not None else None
+    )
     guardar_json(carpeta / "resultado.json", resultado)
     registro.evento("puntuacion", exito=resultado["exito"], motivos=resultado["motivos"])
     return carpeta

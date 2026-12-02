@@ -1,0 +1,7 @@
+{
+  "tarea": "descuento-socios",
+  "tamano": "S",
+  "requisitos": [
+    {"id": "R1", "texto": "Comando `precio` con `--base` y `--socio`; con `--socio` aplica el descuento de socio.", "pruebas": ["test_precio_socio"]}
+  ]
+}

@@ -14,9 +14,10 @@
       ]
     },
     {
-      "texto": "Una duda sobre el código de salida en JSON.",
+      "texto": "Dos dudas para el cliente: el código de salida en JSON y las filas repetidas en los pagos.",
       "llamadas": [
-        {"herramienta": "preguntar_al_cliente", "entrada": {"pregunta": "¿Con --formato json el código de salida es el mismo que en texto?"}}
+        {"herramienta": "preguntar_al_cliente", "entrada": {"pregunta": "¿Con --formato json el código de salida es el mismo que en texto?"}},
+        {"herramienta": "preguntar_al_cliente", "entrada": {"pregunta": "Si la planilla de pagos trae dos filas idénticas (mismo socio, mes y monto), ¿las sumo o cuento una sola?"}}
       ]
     },
     {

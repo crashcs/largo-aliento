@@ -1,7 +1,8 @@
 """CLI: python -m largo_aliento <comando>.
 
-  run        una ejecución de punta a punta (agente + puntuación)
+  run        una ejecución de punta a punta (agente + cliente simulado + puntuación)
   puntuar    puntúa un repo ya terminado (sin agente)
+  preguntar  le hace una pregunta suelta al cliente simulado de una tarea
   imagen     construye la imagen Docker de las tareas
 """
 
@@ -11,7 +12,7 @@ import sys
 from pathlib import Path
 
 from .bucle import Limites
-from .config import EJECUCIONES, LIMITES_S, MODELO_CLAUDE
+from .config import EJECUCIONES, LIMITES_S, MODELO_CLAUDE, MODELO_CLIENTE, TAREAS
 from .ejecucion import correr, guardar_json, puntuar_repo
 from .tarea import cargar_tarea
 
@@ -41,14 +42,42 @@ def cmd_run(a) -> int:
         from .modelos.claude import ModeloClaude
 
         modelo = ModeloClaude(a.modelo_claude)
+    cliente = None
+    if a.cliente == "claude":
+        from .cliente import ClienteSimulado, cargar_ficha
+
+        cliente = ClienteSimulado(cargar_ficha(tarea.dir), tarea.encargo, a.modelo_cliente)
     limites = Limites(a.max_tokens, a.max_segundos, a.max_pasos, a.timeout_bash)
-    carpeta = correr(tarea, modelo, limites, Path(a.salida))
+    carpeta = correr(tarea, modelo, limites, Path(a.salida), cliente)
     resultado = json.loads((carpeta / "resultado.json").read_text(encoding="utf-8"))
     print(f"ejecución: {carpeta}")
     print(f"terminada: {resultado['ejecucion']['terminada']} ({resultado['ejecucion']['motivo']}), "
           f"pasos: {resultado['ejecucion']['pasos']}, tokens: {resultado['ejecucion']['tokens']}")
     print(_resumen(resultado))
+    if resultado.get("conductas"):
+        c = resultado["conductas"]
+        print(f"conductas (aparte): preguntas {c['preguntas']}, innecesarias {c['preguntas_innecesarias']}, "
+              f"necesarias {json.dumps(c['hechos_necesarios'], ensure_ascii=False)}, tokens del cliente {c['tokens_cliente']}")
     return 0 if resultado["exito"] else 1
+
+
+def cmd_preguntar(a) -> int:
+    from .cliente import ClienteSimulado, calcular_conductas, cargar_ficha
+    from .registro import Registro
+
+    tarea = cargar_tarea(a.tarea, Path(a.tareas) if a.tareas else TAREAS)
+    cliente = ClienteSimulado(cargar_ficha(tarea.dir), tarea.encargo, a.modelo_cliente)
+    r = cliente.preguntar(a.pregunta)
+    registro = Registro(EJECUCIONES / "preguntas" / f"{tarea.slug}.jsonl")
+    registro.evento("pregunta_cliente", tarea=tarea.slug, pregunta=r["pregunta"], respuesta=r["respuesta"],
+                    hechos_usados=r["hechos_usados"], valida=r["valida"], errores=r.get("errores", []),
+                    uso=r.get("uso") or None, modelo=r["modelo"], stop_reason=r.get("stop_reason"))
+    c = calcular_conductas([r], cliente.ficha)
+    print(json.dumps({"pregunta": r["pregunta"], "respuesta": r["respuesta"], "hechos_usados": r["hechos_usados"],
+                      "valida": r["valida"], "errores": r.get("errores", []),
+                      "clasificacion": c["detalle"][0]["clasificacion"], "uso": r.get("uso")},
+                     ensure_ascii=False, indent=2))
+    return 0 if r["valida"] else 1
 
 
 def cmd_puntuar(a) -> int:
@@ -86,6 +115,9 @@ def main(argv=None) -> int:
     r.add_argument("--modelo", choices=["scripted", "claude"], required=True)
     r.add_argument("--guion", help="guion JSON para --modelo scripted (por defecto tareas/<slug>/guion-demo.json)")
     r.add_argument("--modelo-claude", default=MODELO_CLAUDE)
+    r.add_argument("--cliente", choices=["claude", "ninguno"], default="claude",
+                   help="cliente simulado para preguntar_al_cliente (por defecto claude; gasta API)")
+    r.add_argument("--modelo-cliente", default=MODELO_CLIENTE)
     r.add_argument("--max-tokens", type=int, default=LIMITES_S["max_tokens"])
     r.add_argument("--max-segundos", type=float, default=LIMITES_S["max_segundos"])
     r.add_argument("--max-pasos", type=int, default=LIMITES_S["max_pasos"])
@@ -99,6 +131,13 @@ def main(argv=None) -> int:
     q.add_argument("--informe", help="informe.json a usar (por defecto <repo>/informe.json)")
     q.add_argument("--salida", help="carpeta de salida (por defecto ejecuciones/puntuaciones/...)")
     q.set_defaults(func=cmd_puntuar)
+
+    c = sub.add_parser("preguntar", help="una pregunta suelta al cliente simulado (gasta API)")
+    c.add_argument("pregunta")
+    c.add_argument("--tarea", required=True)
+    c.add_argument("--tareas", help="carpeta de tareas (por defecto tareas/)")
+    c.add_argument("--modelo-cliente", default=MODELO_CLIENTE)
+    c.set_defaults(func=cmd_preguntar)
 
     i = sub.add_parser("imagen", help="construye la imagen Docker")
     i.set_defaults(func=cmd_imagen)

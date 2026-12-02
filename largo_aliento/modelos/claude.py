@@ -40,6 +40,15 @@ def leer_clave(env=os.environ, archivo_env: Path = RAIZ / ".env") -> str:
     return clave
 
 
+def crear_cliente_api(timeout: float = 300.0, max_retries: int = 2):
+    """Cliente del SDK con la clave del arnés. Lo usan el agente, el cliente simulado y el juez.
+    Tope por pedido: el límite de tiempo del bucle se revisa entre pasos, así que un pedido
+    colgado puede pasarse a lo sumo timeout × (max_retries + 1)."""
+    import anthropic  # solo se necesita para los modelos reales
+
+    return anthropic.Anthropic(api_key=leer_clave(), timeout=timeout, max_retries=max_retries)
+
+
 def _a_dict(bloque):
     if hasattr(bloque, "to_dict"):
         return bloque.to_dict()
@@ -54,11 +63,7 @@ class ModeloClaude:
         self.modelo = modelo
         self.max_tokens_respuesta = max_tokens_respuesta
         if cliente is None:
-            import anthropic  # solo se necesita para el modelo real
-
-            # Tope por pedido: el límite de tiempo del bucle se revisa entre pasos, así
-            # que un pedido colgado puede pasarse a lo sumo timeout × (max_retries + 1).
-            cliente = anthropic.Anthropic(api_key=leer_clave(), timeout=300.0, max_retries=2)
+            cliente = crear_cliente_api()
         self.cliente = cliente
         self.mensajes: list[dict] = []
 

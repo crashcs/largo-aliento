@@ -6,7 +6,8 @@ from typing import Protocol
 
 MAX_SALIDA = 30_000  # caracteres devueltos al modelo por resultado
 
-NO_DISPONIBLE_CLIENTE = "no disponible en hito 1"
+# Respuesta cuando la ejecución corre sin cliente simulado (run --cliente ninguno).
+NO_DISPONIBLE_CLIENTE = "el cliente no está disponible en esta ejecución"
 
 
 def _obj(props: dict, requeridos: list[str]) -> dict:
