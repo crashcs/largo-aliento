@@ -1,6 +1,6 @@
 # Rúbrica: cuotas-club
 
-Criterios de calidad que las pruebas ocultas no cubren. Cada uno de 0 a 3. En el hito 1 no hay juez: la rúbrica queda escrita para el hito 2.
+Criterios de calidad que las pruebas ocultas no cubren. Cada uno de 0 a 3. La usa el juez (`python -m largo_aliento juzgar`); sus notas no entran en la regla de éxito.
 
 1. **Sigue el encargo.** El comando y los formatos son exactamente los pedidos; no cambia el comportamiento de `socios`.
    0: cambia la interfaz o rompe `socios`. 3: interfaz idéntica a la pedida y `socios` intacto.

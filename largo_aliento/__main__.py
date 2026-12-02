@@ -3,6 +3,7 @@
   run        una ejecución de punta a punta (agente + cliente simulado + puntuación)
   puntuar    puntúa un repo ya terminado (sin agente)
   preguntar  le hace una pregunta suelta al cliente simulado de una tarea
+  juzgar     puntúa un repo terminado (o una ejecución) contra la rúbrica, con un LLM juez
   imagen     construye la imagen Docker de las tareas
 """
 
@@ -12,7 +13,7 @@ import sys
 from pathlib import Path
 
 from .bucle import Limites
-from .config import EJECUCIONES, LIMITES_S, MODELO_CLAUDE, MODELO_CLIENTE, TAREAS
+from .config import EJECUCIONES, LIMITES_S, MODELO_CLAUDE, MODELO_CLIENTE, MODELO_JUEZ, TAREAS
 from .ejecucion import correr, guardar_json, puntuar_repo
 from .tarea import cargar_tarea
 
@@ -80,6 +81,27 @@ def cmd_preguntar(a) -> int:
     return 0 if r["valida"] else 1
 
 
+def cmd_juzgar(a) -> int:
+    from .juez import destino_juicio, juzgar
+
+    tarea = cargar_tarea(a.tarea)
+    repo, carpeta = destino_juicio(Path(a.objetivo), tarea, Path(a.salida) if a.salida else None, EJECUCIONES)
+    juicio = juzgar(repo, tarea, a.modelo_juez, esfuerzo=a.esfuerzo)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    guardar_json(carpeta / "juicio.json", juicio)
+    print(f"juicio: {carpeta / 'juicio.json'}")
+    if juicio.get("error"):
+        print(f"ERROR del juez: {juicio['error']} {juicio.get('errores', '')}")
+        return 1
+    for c in juicio["criterios"]:
+        sin = sum(1 for e in c["evidencia"] if not e["cita_encontrada"])
+        print(f"{c['id']} {c['titulo']}: {c['puntaje']}/3 — {c['justificacion']}"
+              + (f" [{sin} cita(s) no encontradas]" if sin else ""))
+    print(f"TOTAL: {juicio['total']}/{juicio['maximo']} (sin calibrar; no entra en ÉXITO)  "
+          f"modelo: {juicio.get('modelo_servido')}  tokens: {juicio.get('uso')}")
+    return 0
+
+
 def cmd_puntuar(a) -> int:
     tarea = cargar_tarea(a.tarea)
     repo = Path(a.repo).resolve()
@@ -138,6 +160,15 @@ def main(argv=None) -> int:
     c.add_argument("--tareas", help="carpeta de tareas (por defecto tareas/)")
     c.add_argument("--modelo-cliente", default=MODELO_CLIENTE)
     c.set_defaults(func=cmd_preguntar)
+
+    j = sub.add_parser("juzgar", help="juez de la rúbrica (gasta API); escribe juicio.json")
+    j.add_argument("objetivo", help="carpeta de una ejecución (con repo/ y registro.jsonl) o un repo terminado")
+    j.add_argument("--tarea", required=True)
+    j.add_argument("--salida", help="carpeta para juicio.json (por defecto la de la ejecución, "
+                                    "o ejecuciones/juicios/<tarea>-<repo>)")
+    j.add_argument("--modelo-juez", default=MODELO_JUEZ)
+    j.add_argument("--esfuerzo", default="high", choices=["low", "medium", "high", "xhigh", "max"])
+    j.set_defaults(func=cmd_juzgar)
 
     i = sub.add_parser("imagen", help="construye la imagen Docker")
     i.set_defaults(func=cmd_imagen)
