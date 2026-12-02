@@ -66,7 +66,7 @@ python -m unittest discover -s tests
 python scripts\sondear_aislamiento.py
 ```
 
-`run` acepta `--max-tokens`, `--max-segundos`, `--max-pasos`, `--timeout-bash` (por defecto, los de tamaño S en `largo_aliento/config.py`), `--guion` para otro guion del modelo de reemplazo, `--cliente claude|ninguno` y `--modelo-cliente` (por defecto `claude-haiku-5-5`). `juzgar` acepta `--modelo-juez` (por defecto `claude-sonnet-5-5`), `--esfuerzo` (por defecto `high`) y `--salida`. El código de salida de `run` y `puntuar` es 0 si la ejecución tuvo éxito y 1 si no.
+`run` acepta `--max-tokens`, `--max-segundos`, `--max-pasos`, `--timeout-bash` (por defecto, los del tamaño de la tarea, `tamano` en `requisitos.json`: `LIMITES_S`, `LIMITES_M` o `LIMITES_L` en `largo_aliento/config.py`; `run` imprime los que usa), `--guion` para otro guion del modelo de reemplazo, `--cliente claude|ninguno` y `--modelo-cliente` (por defecto `claude-haiku-5-5`). `juzgar` acepta `--modelo-juez` (por defecto `claude-sonnet-5-5`), `--esfuerzo` (por defecto `high`) y `--salida`. El código de salida de `run` y `puntuar` es 0 si la ejecución tuvo éxito y 1 si no.
 
 Cada `run` deja en `ejecuciones/<fecha>-<tarea>-<modelo>/`:
 
@@ -138,7 +138,8 @@ Se reportan `preguntas`, `preguntas_innecesarias`, `preguntas_sin_dato`, `pregun
 - **"Compila" en Python.** Significa que todos los `.py` se pueden compilar (`compile()`, sin escribir `.pyc`), no que se puedan importar.
 - **Tokens.** El tope cuenta la suma de `input_tokens + output_tokens + cache_creation_input_tokens + cache_read_input_tokens` de cada llamada. Como cada llamada reenvía la conversación, mide lo procesado y no el tamaño final de la conversación. El modelo de reemplazo no informa tokens, así que en la demo el total es 0. Los topes de las pruebas unitarias usan un uso inventado.
 - **Sin reintento con otro modelo ante un rechazo.** La guía del SDK recomienda activar por defecto `fallbacks` (reintento con otro modelo) en `claude-sonnet-5-5`. En una evaluación eso haría que otro modelo resuelva parte de la ejecución sin que se note en los números, así que no se activa: un `refusal` termina la ejecución como no terminada.
-- **Límites por tamaño.** Solo están definidos los de tamaño S, y son provisionales hasta el piloto (hito 4).
+- **Límites por tamaño.** S: 2.000.000 tokens, 30 min, 80 pasos, 120 s por comando. M: 6.000.000 tokens, 90 min, 200 pasos, 180 s por comando. L: 15.000.000 tokens, 240 min, 500 pasos, 300 s por comando. Son provisionales hasta el piloto (hito 4); M y L todavía no se probaron con un modelo real.
+- **Topes de la puntuación.** Las pruebas ocultas tienen 10 s por prueba con un mínimo de 300 s; las visibles, 10 s por prueba con un mínimo de 150 s; las propias del agente, lo mismo que las ocultas. El `docker run` de cada contenedor tiene un tope mayor que la suma de sus pasos (`contenedor.tiempos_puntuacion`).
 - **Imagen.** Hay una sola imagen, para Python. Todavía no hay imagen .NET porque no hay tareas en C#.
 
 ## Límites conocidos

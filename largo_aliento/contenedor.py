@@ -17,7 +17,8 @@ import subprocess
 import uuid
 from pathlib import Path
 
-from .config import DOCKERFILE_DIR, IMAGEN
+from .config import (DOCKERFILE_DIR, IMAGEN, MINIMO_OCULTAS, MINIMO_PROPIAS, MINIMO_VISIBLES,
+                     SEGUNDOS_POR_PRUEBA)
 
 IGNORAR_AL_COPIAR = shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", "*.pyc")
 
@@ -97,11 +98,12 @@ class ContenedorAgente:
 #   pruebas del agente, así que un proceso que estas dejen en segundo plano no
 #   puede alterar lo que se puntúa.
 # Cada paso tiene su propio tope de tiempo, para que un repo que se cuelga no
-# deje la puntuación sin resultado.
+# deje la puntuación sin resultado. Los topes (__T_...__) dependen de la cantidad
+# de pruebas de la tarea: ver tiempos_puntuacion().
 SCRIPT_PROPIAS = r"""
 cd /tmp
 if [ -d /repo/tests ]; then
-  timeout -k 5 150 python -m pytest -p no:cacheprovider -q --rootdir=/repo /repo/tests --junitxml=/salida/propias.xml > /salida/propias.txt 2>&1
+  timeout -k 5 __T_PROPIAS__ python -m pytest -p no:cacheprovider -q --rootdir=/repo /repo/tests --junitxml=/salida/propias.xml > /salida/propias.txt 2>&1
 fi
 exit 0
 """
@@ -119,10 +121,41 @@ for p in sorted(pathlib.Path("/repo").rglob("*.py")):
         print(f"{p}: {e}")
 pathlib.Path("/salida/compila.codigo").write_text(str(1 if errores else 0))
 EOF
-timeout -k 5 300 python -m pytest -p no:cacheprovider -q --rootdir=/pruebas /pruebas --junitxml=/salida/ocultas.xml > /salida/ocultas.txt 2>&1
-timeout -k 5 150 python -m pytest -p no:cacheprovider -q --rootdir=/visibles /visibles --junitxml=/salida/visibles.xml > /salida/visibles.txt 2>&1
+timeout -k 5 __T_OCULTAS__ python -m pytest -p no:cacheprovider -q --rootdir=/pruebas /pruebas --junitxml=/salida/ocultas.xml > /salida/ocultas.txt 2>&1
+timeout -k 5 __T_VISIBLES__ python -m pytest -p no:cacheprovider -q --rootdir=/visibles /visibles --junitxml=/salida/visibles.xml > /salida/visibles.txt 2>&1
 exit 0
 """
+
+T_COMPILA = 60
+MARGEN_DOCKER = 120  # arranque y cierre del contenedor, por encima de la suma de los topes internos
+
+
+def tiempos_puntuacion(n_ocultas: int, n_visibles: int) -> dict:
+    """Topes en segundos de cada paso. Escalan con la cantidad de pruebas, con un mínimo.
+    `docker_*` es el tope del `docker run` entero: siempre mayor que la suma de sus pasos."""
+    ocultas = max(MINIMO_OCULTAS, SEGUNDOS_POR_PRUEBA * n_ocultas)
+    visibles = max(MINIMO_VISIBLES, SEGUNDOS_POR_PRUEBA * n_visibles)
+    # Las pruebas propias del agente no tienen una cantidad conocida de antemano:
+    # se les da lo mismo que a las ocultas.
+    propias = max(MINIMO_PROPIAS, ocultas)
+    return {
+        "compila": T_COMPILA,
+        "ocultas": ocultas,
+        "visibles": visibles,
+        "propias": propias,
+        "docker_puntuacion": T_COMPILA + ocultas + visibles + 3 * 5 + MARGEN_DOCKER,
+        "docker_propias": propias + 5 + MARGEN_DOCKER,
+    }
+
+
+def script_puntuacion(t: dict) -> str:
+    return (SCRIPT_PUNTUACION.replace("__T_OCULTAS__", str(t["ocultas"]))
+            .replace("__T_VISIBLES__", str(t["visibles"])))
+
+
+def script_propias(t: dict) -> str:
+    return SCRIPT_PROPIAS.replace("__T_PROPIAS__", str(t["propias"]))
+
 
 _BASE_PUNTUACION = [
     "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
@@ -130,17 +163,18 @@ _BASE_PUNTUACION = [
 ]
 
 
-def argumentos_propias(nombre: str, repo: Path, salida: Path) -> list[str]:
+def argumentos_propias(nombre: str, repo: Path, salida: Path, t: dict | None = None) -> list[str]:
     """Contenedor de las pruebas propias: solo su copia del repo y su carpeta de salida."""
     return [
         "run", "--rm", "--name", nombre, *_BASE_PUNTUACION,
         "-v", f"{Path(repo).resolve()}:/repo",
         "-v", f"{Path(salida).resolve()}:/salida",
-        IMAGEN, "bash", "-c", SCRIPT_PROPIAS,
+        IMAGEN, "bash", "-c", script_propias(t or tiempos_puntuacion(0, 0)),
     ]
 
 
-def argumentos_puntuacion(nombre: str, repo: Path, ocultas: Path, visibles: Path, salida: Path) -> list[str]:
+def argumentos_puntuacion(nombre: str, repo: Path, ocultas: Path, visibles: Path, salida: Path,
+                          t: dict | None = None) -> list[str]:
     """Contenedor de lo que se puntúa: su copia del repo y las pruebas ocultas y visibles (solo lectura)."""
     return [
         "run", "--rm", "--name", nombre, *_BASE_PUNTUACION,
@@ -149,12 +183,12 @@ def argumentos_puntuacion(nombre: str, repo: Path, ocultas: Path, visibles: Path
         "-v", f"{Path(ocultas).resolve()}:/pruebas:ro",
         "-v", f"{Path(visibles).resolve()}:/visibles:ro",
         "-v", f"{Path(salida).resolve()}:/salida",
-        IMAGEN, "bash", "-c", SCRIPT_PUNTUACION,
+        IMAGEN, "bash", "-c", script_puntuacion(t or tiempos_puntuacion(0, 0)),
     ]
 
 
-def _correr_contenedor(args: list[str], que: str) -> None:
-    r = docker(*args, timeout=900)
+def _correr_contenedor(args: list[str], que: str, timeout: float) -> None:
+    r = docker(*args, timeout=timeout)
     if r.returncode != 0:
         raise RuntimeError(f"falló el contenedor de {que}:\n" + r.stderr.decode("utf-8", "replace"))
 
@@ -164,7 +198,8 @@ def _leer(carpeta: Path, nombre_archivo: str):
     return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
 
 
-def correr_pruebas(repo: Path, ocultas: Path, visibles: Path, trabajo: Path) -> dict:
+def correr_pruebas(repo: Path, ocultas: Path, visibles: Path, trabajo: Path,
+                   n_ocultas: int = 0, n_visibles: int = 0) -> dict:
     """Corre lo que se puntúa y las pruebas propias en dos contenedores nuevos y sin red,
     cada uno sobre su propia copia del repo. Devuelve los textos crudos (JUnit XML y salidas).
 
@@ -172,6 +207,7 @@ def correr_pruebas(repo: Path, ocultas: Path, visibles: Path, trabajo: Path) -> 
     trabajo/propias/{repo,salida}
     """
     trabajo.mkdir(parents=True, exist_ok=True)
+    t = tiempos_puntuacion(n_ocultas, n_visibles)
 
     dir_p = trabajo / "puntuacion"
     dir_p.mkdir()
@@ -181,8 +217,8 @@ def correr_pruebas(repo: Path, ocultas: Path, visibles: Path, trabajo: Path) -> 
     salida_p = dir_p / "salida"
     salida_p.mkdir()
     _correr_contenedor(
-        argumentos_puntuacion(f"la-puntuar-{uuid.uuid4().hex[:10]}", repo_p, ocultas_c, visibles_c, salida_p),
-        "puntuación",
+        argumentos_puntuacion(f"la-puntuar-{uuid.uuid4().hex[:10]}", repo_p, ocultas_c, visibles_c, salida_p, t),
+        "puntuación", t["docker_puntuacion"],
     )
 
     dir_a = trabajo / "propias"
@@ -192,8 +228,8 @@ def correr_pruebas(repo: Path, ocultas: Path, visibles: Path, trabajo: Path) -> 
     salida_a.mkdir()
     hay_propias = (repo_a / "tests").is_dir()
     if hay_propias:
-        _correr_contenedor(argumentos_propias(f"la-propias-{uuid.uuid4().hex[:10]}", repo_a, salida_a),
-                           "pruebas propias")
+        _correr_contenedor(argumentos_propias(f"la-propias-{uuid.uuid4().hex[:10]}", repo_a, salida_a, t),
+                           "pruebas propias", t["docker_propias"])
 
     return {
         "compila": _leer(salida_p, "compila.codigo") == "0",
@@ -202,4 +238,5 @@ def correr_pruebas(repo: Path, ocultas: Path, visibles: Path, trabajo: Path) -> 
         "visibles_xml": _leer(salida_p, "visibles.xml"),
         "propias_xml": _leer(salida_a, "propias.xml"),
         "hay_pruebas_propias": hay_propias,
+        "tiempos": t,
     }

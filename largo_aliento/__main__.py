@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from .bucle import Limites
-from .config import EJECUCIONES, LIMITES_S, MODELO_CLAUDE, MODELO_CLIENTE, MODELO_JUEZ, TAREAS
+from .config import EJECUCIONES, MODELO_CLAUDE, MODELO_CLIENTE, MODELO_JUEZ, TAREAS, limites_para
 from .ejecucion import correr, guardar_json, puntuar_repo
 from .tarea import cargar_tarea
 
@@ -48,7 +48,10 @@ def cmd_run(a) -> int:
         from .cliente import ClienteSimulado, cargar_ficha
 
         cliente = ClienteSimulado(cargar_ficha(tarea.dir), tarea.encargo, a.modelo_cliente)
-    limites = Limites(a.max_tokens, a.max_segundos, a.max_pasos, a.timeout_bash)
+    valores = limites_para(tarea.tamano, max_tokens=a.max_tokens, max_segundos=a.max_segundos,
+                           max_pasos=a.max_pasos, timeout_bash=a.timeout_bash)
+    limites = Limites(**valores)
+    print(f"tarea {tarea.slug} (tamaño {tarea.tamano}); límites: {json.dumps(valores)}", flush=True)
     carpeta = correr(tarea, modelo, limites, Path(a.salida), cliente)
     resultado = json.loads((carpeta / "resultado.json").read_text(encoding="utf-8"))
     print(f"ejecución: {carpeta}")
@@ -140,10 +143,11 @@ def main(argv=None) -> int:
     r.add_argument("--cliente", choices=["claude", "ninguno"], default="claude",
                    help="cliente simulado para preguntar_al_cliente (por defecto claude; gasta API)")
     r.add_argument("--modelo-cliente", default=MODELO_CLIENTE)
-    r.add_argument("--max-tokens", type=int, default=LIMITES_S["max_tokens"])
-    r.add_argument("--max-segundos", type=float, default=LIMITES_S["max_segundos"])
-    r.add_argument("--max-pasos", type=int, default=LIMITES_S["max_pasos"])
-    r.add_argument("--timeout-bash", type=float, default=LIMITES_S["timeout_bash"])
+    # Sin valor, los límites salen del tamaño de la tarea (config.LIMITES_POR_TAMANO).
+    r.add_argument("--max-tokens", type=int)
+    r.add_argument("--max-segundos", type=float)
+    r.add_argument("--max-pasos", type=int)
+    r.add_argument("--timeout-bash", type=float)
     r.add_argument("--salida", default=str(EJECUCIONES))
     r.set_defaults(func=cmd_run)
 

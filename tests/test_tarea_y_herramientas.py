@@ -1,5 +1,10 @@
 import unittest
 
+import json
+import tempfile
+from pathlib import Path
+
+from largo_aliento.config import LIMITES_L, LIMITES_M, LIMITES_S, limites_para
 from largo_aliento.herramientas import NO_DISPONIBLE_CLIENTE, EjecutorDocker, Llamada, ruta_en_repo
 from largo_aliento.puntuacion import nombres_de_pruebas
 from largo_aliento.tarea import cargar_tarea
@@ -24,6 +29,48 @@ class TareaCuotasClub(unittest.TestCase):
         self.assertTrue(nombres_de_pruebas(self.t.pruebas_visibles))
         for ref in ("a", "b", "rota"):
             self.assertTrue((self.t.dir / "referencias" / ref / "club" / "__main__.py").is_file())
+
+
+class LimitesPorTamano(unittest.TestCase):
+    def test_por_defecto_segun_el_tamano(self):
+        self.assertEqual(limites_para("S"), LIMITES_S)
+        self.assertEqual(limites_para("M"), LIMITES_M)
+        self.assertEqual(limites_para("L"), LIMITES_L)
+        self.assertEqual(LIMITES_M["max_tokens"], 6_000_000)
+        self.assertEqual(LIMITES_M["max_segundos"], 90 * 60)
+        self.assertEqual(LIMITES_M["max_pasos"], 200)
+        self.assertEqual(LIMITES_L["max_tokens"], 15_000_000)
+        self.assertEqual(LIMITES_L["max_segundos"], 240 * 60)
+        self.assertEqual(LIMITES_L["max_pasos"], 500)
+
+    def test_los_valores_explicitos_ganan_y_none_no_pisa(self):
+        l = limites_para("M", max_pasos=7, max_tokens=None)
+        self.assertEqual(l["max_pasos"], 7)
+        self.assertEqual(l["max_tokens"], LIMITES_M["max_tokens"])
+        self.assertEqual(LIMITES_M["max_pasos"], 200, "no modifica la tabla")
+
+    def test_tamano_desconocido_falla(self):
+        with self.assertRaises(ValueError):
+            limites_para("XL")
+
+    def test_la_tarea_lee_su_tamano(self):
+        self.assertEqual(cargar_tarea("cuotas-club").tamano, "S")
+        with tempfile.TemporaryDirectory() as d:
+            t = Path(d) / "x"
+            t.mkdir()
+            (t / "encargo.md").write_text("e", encoding="utf-8")
+            (t / "requisitos.json").write_text(json.dumps(
+                {"tarea": "x", "requisitos": [{"id": "R1", "texto": "t", "pruebas": ["test_a"]}]}), encoding="utf-8")
+            self.assertEqual(cargar_tarea("x", Path(d)).tamano, "S", "sin tamano: S")
+            (t / "requisitos.json").write_text(json.dumps(
+                {"tarea": "x", "tamano": "M", "requisitos": [{"id": "R1", "texto": "t", "pruebas": ["test_a"]}]}),
+                encoding="utf-8")
+            self.assertEqual(cargar_tarea("x", Path(d)).tamano, "M")
+            (t / "requisitos.json").write_text(json.dumps(
+                {"tarea": "x", "tamano": "XL", "requisitos": [{"id": "R1", "texto": "t", "pruebas": ["test_a"]}]}),
+                encoding="utf-8")
+            with self.assertRaises(ValueError):
+                cargar_tarea("x", Path(d))
 
 
 class ContenedorFalso:

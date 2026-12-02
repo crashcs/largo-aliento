@@ -20,6 +20,7 @@ class Tarea:
     dir: Path
     encargo: str
     requisitos: list[Requisito]
+    tamano: str = "S"
 
     @property
     def repo_inicial(self) -> Path:
@@ -58,4 +59,7 @@ def cargar_tarea(slug: str, base: Path = TAREAS) -> Tarea:
     pruebas = [p for r in reqs for p in r.pruebas]
     if len(set(pruebas)) != len(pruebas):
         raise ValueError(f"{slug}: una prueba está asociada a más de un requisito")
-    return Tarea(slug, d, (d / "encargo.md").read_text(encoding="utf-8"), reqs)
+    tamano = datos.get("tamano", "S")
+    if tamano not in ("S", "M", "L"):
+        raise ValueError(f"{slug}: tamano inválido {tamano!r} (se espera S, M o L)")
+    return Tarea(slug, d, (d / "encargo.md").read_text(encoding="utf-8"), reqs, tamano)

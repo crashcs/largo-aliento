@@ -49,7 +49,9 @@ def puntuar_repo(repo: Path, tarea: Tarea, informe_ruta: Path | None, trabajo: P
     informe, errores = leer_informe(informe_ruta, tarea.ids)
 
     ct.construir_imagen()
-    crudo = ct.correr_pruebas(repo, tarea.pruebas_ocultas, tarea.pruebas_visibles, trabajo)
+    crudo = ct.correr_pruebas(repo, tarea.pruebas_ocultas, tarea.pruebas_visibles, trabajo,
+                              n_ocultas=len(tarea.todas_las_pruebas()),
+                              n_visibles=len(nombres_de_pruebas(tarea.pruebas_visibles)))
 
     resultado = evaluar(
         tarea.requisitos,
