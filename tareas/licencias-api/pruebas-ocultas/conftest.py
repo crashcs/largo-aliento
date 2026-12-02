@@ -69,7 +69,8 @@ class Servidor:
                     if self._pedir("GET", "/salud", None, {}).estado == 200:
                         return self
                 except (OSError, http.client.HTTPException):
-                    time.sleep(0.1)
+                    pass
+                time.sleep(0.1)
             self.detener()
         raise RuntimeError("el servidor no arrancó:\n" + self.registro.read_text(errors="replace")[-3000:])
 
@@ -147,9 +148,9 @@ class Servidor:
 @pytest.fixture
 def srv(tmp_path):
     s = Servidor(tmp_path / "tienda.db", tmp_path / "servidor.log")
-    s.arrancar()
-    s.productos()
     try:
+        s.arrancar()
+        s.productos()
         yield s
     finally:
         s.detener()
