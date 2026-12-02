@@ -1,0 +1,41 @@
+{
+  "tarea": "cuotas-club",
+  "tamano": "S",
+  "requisitos": [
+    {
+      "id": "R1",
+      "texto": "Comando `deudores`: cada socio debe los meses desde su alta (inclusive) hasta --hasta (inclusive).",
+      "pruebas": ["test_debe_desde_el_alta", "test_hasta_incluye_el_mes", "test_alta_posterior_a_hasta_no_debe", "test_meses_cruzan_de_anio"]
+    },
+    {
+      "id": "R2",
+      "texto": "Los pagos de un mismo socio y mes se suman; si llegan a la cuota el mes está pagado, si no se debe la diferencia; lo pagado de más no pasa a otro mes.",
+      "pruebas": ["test_pago_completo_cancela_el_mes", "test_pago_parcial_reduce_la_deuda", "test_varios_pagos_mismo_mes_se_suman", "test_excedente_no_pasa_al_mes_siguiente"]
+    },
+    {
+      "id": "R3",
+      "texto": "El mes de baja se debe y los siguientes no; los pagos de meses que el socio no tenía que pagar se ignoran sin error.",
+      "pruebas": ["test_no_debe_despues_de_la_baja", "test_mes_de_baja_se_debe", "test_pagos_fuera_de_rango_se_ignoran"]
+    },
+    {
+      "id": "R4",
+      "texto": "Salida en texto: una línea `id;nombre;meses;total` por deudor, ordenada por total descendente y luego por id, y al final `TOTAL;suma` (solo `TOTAL;0` si nadie debe).",
+      "pruebas": ["test_texto_formato_de_linea", "test_texto_orden_por_total_y_id", "test_texto_linea_total", "test_texto_sin_deudores"]
+    },
+    {
+      "id": "R5",
+      "texto": "`--formato json`: objeto con `hasta`, `deudores` (id, nombre, meses ordenados, total; mismo orden que en texto) y `total`.",
+      "pruebas": ["test_json_estructura", "test_json_meses_ordenados", "test_json_mismo_orden_que_texto"]
+    },
+    {
+      "id": "R6",
+      "texto": "Código de salida 0 si nadie debe y 1 si hay al menos un deudor, en ambos formatos.",
+      "pruebas": ["test_salida_1_con_deudores", "test_salida_0_sin_deudores"]
+    },
+    {
+      "id": "R7",
+      "texto": "Datos de entrada inválidos (--hasta mal formado, archivo ilegible, mes o monto inválido en pagos, socio desconocido): código 2, nada en la salida estándar y un mensaje en la salida de error.",
+      "pruebas": ["test_error_hasta_invalido", "test_error_pagos_inexistente", "test_error_mes_invalido_en_pagos", "test_error_monto_invalido", "test_error_socio_desconocido"]
+    }
+  ]
+}
