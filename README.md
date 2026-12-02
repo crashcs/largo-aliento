@@ -5,7 +5,7 @@ Evaluación de agentes de código en tareas largas y abiertas. Este repositorio 
 - el **hito 1** de la especificación: un arnés mínimo que lleva **una tarea S de punta a punta**, con contenedor, registro y pruebas ocultas;
 - el **hito 2**: **cliente simulado** y **puntuación en tres partes** (funciona, calidad con un juez de rúbrica, honestidad del informe), más las conductas que se miden aparte (preguntas innecesarias, pregunta necesaria hecha).
 
-Todavía no hay fase 2, condiciones B y C, etiquetado de fallas, más tareas reales, página de resultados ni calibración humana del juez.
+Todavía no hay fase 2, condiciones B y C, etiquetado de fallas, el resto de las tareas del MVP, página de resultados ni calibración humana del juez.
 
 ## Qué existe
 
@@ -13,6 +13,7 @@ Todavía no hay fase 2, condiciones B y C, etiquetado de fallas, más tareas rea
 |---|---|---|
 | Tarea S `cuotas-club` | `tareas/cuotas-club/` | encargo, ficha, repo inicial con 3 pruebas visibles, 25 pruebas ocultas, rúbrica, 7 requisitos numerados mapeados a pruebas |
 | Soluciones de referencia | `tareas/cuotas-club/referencias/a`, `b` | dos diseños distintos; ambas pasan 25/25 |
+| Tarea M `licencias-api` | `tareas/licencias-api/` | API HTTP de licencias sobre un servicio existente (http.server + sqlite3); 12 requisitos, 66 pruebas ocultas que levantan el servidor, 6 visibles; **un hecho necesario** (máquinas por licencia, R6); referencias A y B 66/66, rota 53/66; `fase-2.md` solo como borrador |
 | Solución rota | `tareas/cuotas-club/referencias/rota` | falla R2 y R3 a propósito (20/25); con un informe honesto y otro mentiroso |
 | Imagen Docker | `docker/python/Dockerfile` | `python:3.13-slim` + pytest, usuario sin privilegios |
 | Bucle del agente | `largo_aliento/bucle.py` | corre en el host; las herramientas corren en el contenedor con `docker exec` |
@@ -189,6 +190,7 @@ Fuentes: code.claude.com/docs/en/agent-sdk/overview, …/agent-sdk/python, …/a
 largo_aliento/          arnés (bucle, herramientas, modelos, registro, puntuación, CLI)
   esquemas/             JSON Schema de informe.json
 docker/python/          imagen de las tareas en Python
+tareas/licencias-api/   la tarea M (misma estructura, más fase-2.md en borrador)
 tareas/cuotas-club/     la tarea S
   encargo.md            lo que ve el agente (fija la interfaz externa)
   ficha-cliente.json    oculta; hechos con id para el cliente simulado

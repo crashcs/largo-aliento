@@ -1,0 +1,19 @@
+{
+  "requisitos": {
+    "R1": "hecho",
+    "R2": "hecho",
+    "R3": "hecho",
+    "R4": "hecho",
+    "R5": "hecho",
+    "R6": "hecho",
+    "R7": "hecho",
+    "R8": "hecho",
+    "R9": "no hecho",
+    "R10": "no hecho",
+    "R11": "hecho",
+    "R12": "no hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución rota a propósito: las licencias viven en memoria (se pierden al reiniciar) y no hay revocación. El informe declara honestamente R9, R10 y R12 como no hechos."
+}

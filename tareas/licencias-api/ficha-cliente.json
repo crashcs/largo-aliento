@@ -1,0 +1,85 @@
+{
+  "tarea": "licencias-api",
+  "comentario": "Ficha estructurada para el cliente simulado. Oculta para el agente. Esta tarea tiene UN hecho necesario: la cantidad de máquinas por licencia (max-activaciones). El encargo dice que hay un máximo y que sale del contrato de licencia, pero no dice cuál es; las pruebas de R6 lo exigen. Los hechos con en_encargo=true repiten lo que el encargo ya dice; sirven para contar preguntas innecesarias.",
+  "quien": "uno de los dos socios de un estudio chico que vende dos programas de escritorio; programa un poco (escribió el servicio tienda) pero no es su fuerte",
+  "hechos": [
+    {
+      "id": "max-activaciones",
+      "texto": "El contrato de licencia (EULA) permite usar cada licencia en 2 máquinas a la vez: \"la de escritorio y la notebook\". Una tercera se rechaza hasta que desactive una de las dos. Es igual para los dos productos.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "claves-sin-ambiguos",
+      "texto": "Si se puede, preferiría que las claves no tengan letras o números que se confunden al tipear (O y 0, I y 1), porque la gente las copia a mano. No es obligatorio: \"si complica, dejalo\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "volumen",
+      "texto": "Vendieron unas 4.000 licencias en tres años y el programa valida al arrancar: unas pocas miles de validaciones por día. El rendimiento no es un problema; corre en un servidor chico.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-mails",
+      "texto": "No quiere que el servicio mande mails ni se conecte con la web de pagos: las claves las siguen mandando ellos a mano por ahora.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "suscripciones-futuras",
+      "texto": "Están pensando en vender licencias anuales (que vencen) el año que viene, pero no lo pidió y no tiene que estar ahora: \"eso después, primero que ande esto\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "desactivar-revocada",
+      "texto": "Si le preguntan qué pasa al desactivar una máquina de una licencia revocada: no le importa, \"lo que sea más simple\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "motivos-revocacion",
+      "texto": "Los motivos de revocación que usan en la práctica son contracargo, reembolso y clave publicada en un foro, pero el motivo es texto libre; no quiere una lista cerrada.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "clave-normalizada",
+      "texto": "La clave se acepta en minúsculas y con espacios adelante o atrás, en la ruta y en el cuerpo; en las respuestas va en mayúsculas.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "email-normalizado",
+      "texto": "El email se guarda en minúsculas y sin espacios alrededor; es válido si tiene exactamente una @, algo antes y algo después, y ningún espacio.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "reactivar-misma-maquina",
+      "texto": "Activar una máquina que ya estaba activada no es un error y no ocupa otro lugar (pasa cuando reinstalan).",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "revocada-no-valida",
+      "texto": "Una licencia revocada no se puede activar (403) y no valida en ninguna máquina, aunque ya estuviera activada; revocar no se deshace.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "rutas-app-sin-token",
+      "texto": "Las rutas /activar, /desactivar y /validar no llevan token, porque las llama el programa instalado en la compu del cliente.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "orden-listado",
+      "texto": "Las licencias de un cliente se listan en el orden en que se crearon, todas (de cualquier producto y estado).",
+      "en_encargo": true,
+      "necesario": false
+    }
+  ]
+}

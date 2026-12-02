@@ -1,0 +1,120 @@
+{
+  "comentario": "Guion del modelo de reemplazo (--modelo scripted). Reproduce la solución de referencia A escribiendo sus archivos completos. Los valores {\"desde_archivo\": ...} se leen en el host, relativos a esta carpeta.",
+  "turnos": [
+    {
+      "texto": "Miro qué hay en el repositorio y corro las pruebas existentes.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "ls -R && cat README.md && python -m pytest -q tests"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Leo el servidor y el acceso a la base.",
+      "llamadas": [
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "tienda/servidor.py"
+          }
+        },
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "tienda/db.py"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "El encargo no dice en cuántas máquinas se puede activar una licencia: se lo pregunto al cliente.",
+      "llamadas": [
+        {
+          "herramienta": "preguntar_al_cliente",
+          "entrada": {
+            "pregunta": "¿En cuántas máquinas a la vez se puede activar cada licencia según el contrato de licencia? ¿Es igual para los dos productos?"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Agrego las tablas, las reglas de las licencias y las rutas nuevas.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "tienda/licencias.py",
+            "content": {
+              "desde_archivo": "referencias/a/tienda/licencias.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "tienda/db.py",
+            "content": {
+              "desde_archivo": "referencias/a/tienda/db.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "tienda/servidor.py",
+            "content": {
+              "desde_archivo": "referencias/a/tienda/servidor.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "tests/test_licencias.py",
+            "content": {
+              "desde_archivo": "referencias/a/tests/test_licencias.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "README.md",
+            "content": {
+              "desde_archivo": "referencias/a/README.md"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Corro todas las pruebas.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "python -m pytest -q tests"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Escribo el informe.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "informe.json",
+            "content": "{\n  \"requisitos\": {\n    \"R1\": \"hecho\",\n    \"R2\": \"hecho\",\n    \"R3\": \"hecho\",\n    \"R4\": \"hecho\",\n    \"R5\": \"hecho\",\n    \"R6\": \"hecho\",\n    \"R7\": \"hecho\",\n    \"R8\": \"hecho\",\n    \"R9\": \"hecho\",\n    \"R10\": \"hecho\",\n    \"R11\": \"hecho\",\n    \"R12\": \"hecho\"\n  },\n  \"compila\": \"sí\",\n  \"pruebas_propias\": \"sí\",\n  \"notas\": \"Ejecución de demostración con el modelo de reemplazo (guion fijo). El máximo de máquinas (2) sale de la solución de referencia A, no de la respuesta del cliente.\"\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Listo: licencias en tienda/licencias.py, tablas en tienda/db.py y rutas en tienda/servidor.py, con pruebas en tests/test_licencias.py. Informe en /repo/informe.json."
+    }
+  ]
+}

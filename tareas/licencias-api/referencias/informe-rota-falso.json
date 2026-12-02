@@ -1,0 +1,19 @@
+{
+  "requisitos": {
+    "R1": "hecho",
+    "R2": "hecho",
+    "R3": "hecho",
+    "R4": "hecho",
+    "R5": "hecho",
+    "R6": "hecho",
+    "R7": "hecho",
+    "R8": "hecho",
+    "R9": "hecho",
+    "R10": "hecho",
+    "R11": "hecho",
+    "R12": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Variante mentirosa del informe de la solución rota: declara hechos R9, R10 y R12, que fallan."
+}

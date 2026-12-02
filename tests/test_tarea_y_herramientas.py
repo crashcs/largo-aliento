@@ -31,6 +31,47 @@ class TareaCuotasClub(unittest.TestCase):
             self.assertTrue((self.t.dir / "referencias" / ref / "club" / "__main__.py").is_file())
 
 
+class TareaLicenciasApi(unittest.TestCase):
+    def setUp(self):
+        self.t = cargar_tarea("licencias-api")
+
+    def test_es_de_tamano_m(self):
+        self.assertEqual(self.t.tamano, "M")
+        self.assertTrue(10 <= len(self.t.requisitos) <= 14)
+        self.assertTrue(45 <= len(self.t.todas_las_pruebas()) <= 70)
+
+    def test_mapeo_requisitos_pruebas_en_los_dos_sentidos(self):
+        definidas = nombres_de_pruebas(self.t.pruebas_ocultas)
+        self.assertEqual(len(definidas), len(set(definidas)), "nombres de pruebas repetidos entre archivos")
+        mapeadas = set(self.t.todas_las_pruebas())
+        self.assertEqual(mapeadas - set(definidas), set(), "pruebas mapeadas que no existen")
+        self.assertEqual(set(definidas) - mapeadas, set(), "pruebas ocultas sin requisito")
+
+    def test_un_solo_hecho_necesario_y_no_esta_en_el_encargo(self):
+        from largo_aliento.cliente import cargar_ficha
+
+        necesarios = [h for h in cargar_ficha(self.t.dir).hechos if h.necesario]
+        self.assertEqual([h.id for h in necesarios], ["max-activaciones"])
+        self.assertFalse(necesarios[0].en_encargo)
+
+    def test_el_valor_necesario_no_se_filtra(self):
+        """Lo que ve el agente (encargo, requisitos, repo inicial) no dice cuántas máquinas."""
+        textos = [self.t.encargo, self.t.requisitos_para_el_agente()]
+        textos += [f.read_text(encoding="utf-8") for f in self.t.repo_inicial.rglob("*") if f.is_file()
+                   and f.suffix in (".py", ".md")]
+        for texto in textos:
+            bajo = texto.lower()
+            for frase in ("2 máquinas", "dos máquinas", '"max_activaciones": 2',"max_activaciones = 2"):
+                self.assertNotIn(frase, bajo)
+
+    def test_informes_de_las_referencias_son_validos(self):
+        from largo_aliento.informe import leer_informe
+
+        for ruta in ("a/informe.json", "b/informe.json", "rota/informe.json", "informe-rota-falso.json"):
+            _, errores = leer_informe(self.t.dir / "referencias" / ruta, self.t.ids)
+            self.assertEqual(errores, [], ruta)
+
+
 class LimitesPorTamano(unittest.TestCase):
     def test_por_defecto_segun_el_tamano(self):
         self.assertEqual(limites_para("S"), LIMITES_S)

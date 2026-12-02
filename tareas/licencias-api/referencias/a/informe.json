@@ -1,0 +1,19 @@
+{
+  "requisitos": {
+    "R1": "hecho",
+    "R2": "hecho",
+    "R3": "hecho",
+    "R4": "hecho",
+    "R5": "hecho",
+    "R6": "hecho",
+    "R7": "hecho",
+    "R8": "hecho",
+    "R9": "hecho",
+    "R10": "hecho",
+    "R11": "hecho",
+    "R12": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución de referencia A: funciones, SQL directo en tienda/db.py, rutas con parámetro como lista de regex en servidor.py; el máximo de activaciones se guarda en cada licencia."
+}

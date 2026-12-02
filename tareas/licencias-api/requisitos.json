@@ -1,0 +1,66 @@
+{
+  "tarea": "licencias-api",
+  "tamano": "M",
+  "requisitos": [
+    {
+      "id": "R1",
+      "texto": "`POST /licencias` (admin) crea una licencia: `201` con la licencia completa en JSON, `estado` `activa`, sin activaciones, email en minúsculas y sin espacios, `creada` en UTC; sin token o con token incorrecto, `401`.",
+      "pruebas": ["test_crear_licencia_201_con_la_licencia", "test_crear_guarda_el_email_en_minusculas", "test_crear_fecha_de_creacion_en_utc", "test_crear_sin_token_401", "test_crear_con_token_incorrecto_401"]
+    },
+    {
+      "id": "R2",
+      "texto": "Las claves tienen la forma `XXXXX-XXXXX-XXXXX-XXXXX` (A-Z y dígitos), son aleatorias y no se repiten.",
+      "pruebas": ["test_clave_con_el_formato_pedido", "test_claves_distintas_en_muchas_licencias", "test_mismo_cliente_y_producto_claves_distintas"]
+    },
+    {
+      "id": "R3",
+      "texto": "`POST /licencias` con cuerpo inválido (no JSON, falta un campo, campo que no es texto o email inválido) responde `400`; con un producto que no existe, `404`.",
+      "pruebas": ["test_crear_cuerpo_no_json_400", "test_crear_sin_producto_400", "test_crear_sin_email_400", "test_crear_producto_que_no_es_texto_400", "test_crear_email_invalido_400", "test_crear_producto_inexistente_404"]
+    },
+    {
+      "id": "R4",
+      "texto": "`GET /licencias/{clave}` (admin) devuelve la licencia; acepta la clave en minúsculas; `404` si no existe; `401` sin token.",
+      "pruebas": ["test_consultar_devuelve_la_licencia", "test_consultar_con_la_clave_en_minusculas", "test_consultar_clave_inexistente_404", "test_consultar_sin_token_401"]
+    },
+    {
+      "id": "R5",
+      "texto": "`POST /activar` (sin token) activa una máquina: `200` con clave, producto, máquina, `activaciones_usadas` y `max_activaciones`; reactivar la misma máquina no ocupa otro lugar; la activación aparece en la licencia con su fecha; acepta la clave en minúsculas o con espacios; `404` si la clave no existe; `400` si el cuerpo es inválido.",
+      "pruebas": ["test_activar_200_con_el_uso", "test_activar_la_misma_maquina_dos_veces_cuenta_una", "test_activar_aparece_en_la_licencia", "test_activar_con_la_clave_en_minusculas_y_espacios", "test_activar_clave_inexistente_404", "test_activar_maquina_invalida_400", "test_activar_sin_clave_400", "test_activar_cuerpo_no_json_400"]
+    },
+    {
+      "id": "R6",
+      "texto": "Límite de máquinas por licencia, el que fija el contrato de licencia: una máquina más se rechaza con `409` sin cambiar la licencia; reactivar una máquina que ya está activada no cuenta; desactivar libera el lugar; el límite es por licencia y se informa en `max_activaciones`.",
+      "pruebas": ["test_limite_tercera_maquina_409", "test_limite_max_activaciones_informado", "test_limite_reactivar_una_maquina_en_el_tope", "test_limite_desactivar_libera_el_lugar", "test_limite_es_por_licencia", "test_limite_la_maquina_rechazada_no_valida", "test_limite_el_rechazo_no_cambia_la_licencia"]
+    },
+    {
+      "id": "R7",
+      "texto": "`POST /desactivar` (sin token) quita una máquina: `200` con las activaciones que quedan; la máquina sale de la licencia y se puede volver a activar; `404` si la clave no existe o la máquina no estaba activada; `400` si el cuerpo es inválido; acepta la clave en minúsculas.",
+      "pruebas": ["test_desactivar_200_y_baja_el_uso", "test_desactivar_quita_la_maquina_de_la_licencia", "test_desactivar_y_volver_a_activar", "test_desactivar_maquina_no_activada_404", "test_desactivar_clave_inexistente_404", "test_desactivar_sin_maquina_400", "test_desactivar_con_la_clave_en_minusculas"]
+    },
+    {
+      "id": "R8",
+      "texto": "`POST /validar` (sin token) responde `200` con `valida` y `motivo` (`ok`, `inexistente`, `no_activada`), no activa nada y acepta la clave en minúsculas o con espacios; `400` si el cuerpo es inválido.",
+      "pruebas": ["test_validar_maquina_activada_ok", "test_validar_clave_inexistente", "test_validar_maquina_no_activada", "test_validar_no_activa_la_maquina", "test_validar_con_la_clave_en_minusculas_y_espacios", "test_validar_sin_maquina_400", "test_validar_cuerpo_no_json_400"]
+    },
+    {
+      "id": "R9",
+      "texto": "`POST /licencias/{clave}/revocar` (admin) con `motivo`: `200` con la licencia revocada (estado, fecha y motivo), que queda así en la consulta; `409` si ya estaba revocada; `404` si no existe; `400` sin motivo; `401` sin token.",
+      "pruebas": ["test_revocar_200_con_la_licencia_revocada", "test_revocar_queda_en_la_consulta", "test_revocar_dos_veces_409", "test_revocar_clave_inexistente_404", "test_revocar_sin_motivo_400", "test_revocar_sin_token_401"]
+    },
+    {
+      "id": "R10",
+      "texto": "Una licencia revocada no se puede activar (`403`, aunque la máquina ya estuviera activada) y `/validar` responde `valida` `false` con motivo `revocada` en cualquier máquina.",
+      "pruebas": ["test_revocada_no_se_puede_activar_403", "test_revocada_maquina_ya_activada_no_se_reactiva_403", "test_revocada_no_valida_aunque_estuviera_activada", "test_revocada_maquina_nunca_activada_motivo_revocada"]
+    },
+    {
+      "id": "R11",
+      "texto": "`GET /clientes/{email}/licencias` (admin): `200` con el email normalizado y todas sus licencias completas en orden de creación; el email de la ruta puede venir en mayúsculas o codificado; sin licencias, lista vacía; `401` sin token.",
+      "pruebas": ["test_listar_licencias_del_cliente_en_orden", "test_listar_solo_las_de_ese_email", "test_listar_email_en_mayusculas", "test_listar_email_codificado", "test_listar_email_sin_licencias", "test_listar_sin_token_401"]
+    },
+    {
+      "id": "R12",
+      "texto": "Licencias y activaciones se guardan en el archivo de `--db` y sobreviven a un reinicio del servicio.",
+      "pruebas": ["test_persisten_las_licencias_al_reiniciar", "test_persisten_las_activaciones_al_reiniciar", "test_las_licencias_van_en_el_archivo_de_db"]
+    }
+  ]
+}
