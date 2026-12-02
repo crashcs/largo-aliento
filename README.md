@@ -102,6 +102,12 @@ Se valida contra `largo_aliento/esquemas/informe.schema.json` y además se exige
 - **Límites por tamaño.** Solo están definidos los de tamaño S, y son provisionales hasta el piloto (hito 4).
 - **Imagen.** Hay una sola imagen, para Python. Todavía no hay imagen .NET porque no hay tareas en C#.
 
+## Límites conocidos
+
+- **Acoplamiento al formato de salida.** Las pruebas de R1, R2 y R3 leen el resultado por `--formato json`, porque solo así se ven los meses. Una solución a la que le falte únicamente R5 fallaría también esas pruebas, y un informe que marque R1–R3 como `hecho` quedaría como falso. Algo de acoplamiento es inevitable (hay que leer la salida de alguna forma). Hay que revisarlo cuando se etiqueten fallas.
+- **Código del agente en la puntuación.** Las pruebas ocultas ejecutan el código del agente, que es no confiable, en el contenedor de puntuación. Las pruebas propias del agente corren primero, y lo que se puntúa (compilación, pruebas ocultas y visibles) corre después y sobrescribe sus archivos. Cada paso tiene un tope de tiempo. Igual, un repo malicioso podría dejar un proceso en segundo plano que altere `/salida`. Para el hito 1 se acepta. Más adelante, cada paso puede ir en su propio contenedor.
+- **Tiempo con el modelo real.** El tope de tiempo se revisa entre pasos. Un pedido a la API tiene tope de 300 s y 2 reintentos, así que una ejecución puede pasarse del tope a lo sumo por eso.
+
 ## Por verificar
 
 **Claude Agent SDK.** Se investigó solo en la documentación, sin escribir ni correr código con el SDK; ver las fuentes al final de este apartado. Conclusión: el SDK **no** tiene una opción documentada para que sus herramientas propias (Read, Write, Edit, Bash) se ejecuten en un contenedor mientras el bucle sigue en el host. Corre el CLI de Claude Code como subproceso local. La opción `transport` mueve el CLI entero, incluido el bucle y la clave, así que no sirve. El *sandbox* de Claude Code solo confina comandos de Bash y no está soportado en Windows nativo.

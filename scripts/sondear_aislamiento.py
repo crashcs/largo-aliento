@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from largo_aliento import contenedor as ct  # noqa: E402
+from largo_aliento.config import EJECUCIONES  # noqa: E402
 from largo_aliento.tarea import cargar_tarea  # noqa: E402
 
 SONDA = r"""
@@ -36,7 +37,8 @@ print("usuario:", os.getuid())
 def main():
     ct.construir_imagen()
     tarea = cargar_tarea("cuotas-club")
-    with tempfile.TemporaryDirectory() as tmp:
+    EJECUCIONES.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="sonda-", dir=EJECUCIONES) as tmp:
         repo = ct.copiar_repo(tarea.repo_inicial, Path(tmp) / "repo")
         c = ct.ContenedorAgente(repo)
         c.iniciar()
