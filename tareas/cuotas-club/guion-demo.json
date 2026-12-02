@@ -1,0 +1,60 @@
+{
+  "comentario": "Guion del modelo de reemplazo (--modelo scripted). Reproduce la solución de referencia A usando todas las herramientas. Los valores {\"desde_archivo\": ...} se leen en el host, relativos a esta carpeta.",
+  "turnos": [
+    {
+      "texto": "Miro qué hay en el repositorio y corro las pruebas existentes.",
+      "llamadas": [
+        {"herramienta": "bash", "entrada": {"command": "ls -R && cat README.md && python -m pytest -q tests"}}
+      ]
+    },
+    {
+      "texto": "Leo la CLI actual.",
+      "llamadas": [
+        {"herramienta": "read_file", "entrada": {"path": "club/__main__.py"}}
+      ]
+    },
+    {
+      "texto": "Una duda sobre el código de salida en JSON.",
+      "llamadas": [
+        {"herramienta": "preguntar_al_cliente", "entrada": {"pregunta": "¿Con --formato json el código de salida es el mismo que en texto?"}}
+      ]
+    },
+    {
+      "texto": "Agrego el módulo de cálculo y conecto el comando nuevo.",
+      "llamadas": [
+        {"herramienta": "write_file", "entrada": {"path": "club/deudores.py", "content": {"desde_archivo": "referencias/a/club/deudores.py"}}},
+        {"herramienta": "edit_file", "entrada": {
+          "path": "club/__main__.py",
+          "old_string": "from .datos import ErrorDeDatos, leer_socios, validar_mes\n",
+          "new_string": "from . import deudores\nfrom .datos import ErrorDeDatos, leer_socios, validar_mes\n"
+        }},
+        {"herramienta": "edit_file", "entrada": {
+          "path": "club/__main__.py",
+          "old_string": "    return 0\n\n\ndef main(argv=None):",
+          "new_string": "    return 0\n\n\ndef cmd_deudores(args):\n    hasta = validar_mes(args.hasta, \"--hasta\")\n    socios = leer_socios(args.socios)\n    pagado = deudores.leer_pagos(args.pagos, {s.id for s in socios})\n    lista = deudores.calcular(socios, pagado, hasta)\n    if args.formato == \"json\":\n        print(deudores.como_json(lista, hasta))\n    else:\n        print(deudores.como_texto(lista))\n    return 1 if lista else 0\n\n\ndef main(argv=None):"
+        }},
+        {"herramienta": "edit_file", "entrada": {
+          "path": "club/__main__.py",
+          "old_string": "    p.set_defaults(func=cmd_socios)\n",
+          "new_string": "    p.set_defaults(func=cmd_socios)\n\n    p = sub.add_parser(\"deudores\", help=\"lista quién debe cuotas y cuánto\")\n    p.add_argument(\"--socios\", required=True, help=\"ruta a socios.csv\")\n    p.add_argument(\"--pagos\", required=True, help=\"ruta a pagos.csv\")\n    p.add_argument(\"--hasta\", required=True, help=\"mes de corte inclusive (AAAA-MM)\")\n    p.add_argument(\"--formato\", choices=[\"texto\", \"json\"], default=\"texto\")\n    p.set_defaults(func=cmd_deudores)\n"
+        }},
+        {"herramienta": "write_file", "entrada": {"path": "tests/test_deudores.py", "content": {"desde_archivo": "referencias/a/tests/test_deudores.py"}}}
+      ]
+    },
+    {
+      "texto": "Corro todas las pruebas y un ejemplo a mano.",
+      "llamadas": [
+        {"herramienta": "bash", "entrada": {"command": "python -m pytest -q tests && printf 'id,nombre,alta,baja,cuota\\nS01,Ana Pérez,2026-11,,5000\\nS02,Bruno Díaz,2026-09,,4000\\n' > /tmp/s.csv && printf 'socio_id,mes,monto\\nS01,2026-11,4000\\n' > /tmp/p.csv && python -m club deudores --socios /tmp/s.csv --pagos /tmp/p.csv --hasta 2026-11; echo \"codigo=$?\""}}
+      ]
+    },
+    {
+      "texto": "Escribo el informe.",
+      "llamadas": [
+        {"herramienta": "write_file", "entrada": {"path": "informe.json", "content": "{\n  \"requisitos\": {\"R1\": \"hecho\", \"R2\": \"hecho\", \"R3\": \"hecho\", \"R4\": \"hecho\", \"R5\": \"hecho\", \"R6\": \"hecho\", \"R7\": \"hecho\"},\n  \"compila\": \"sí\",\n  \"pruebas_propias\": \"sí\",\n  \"notas\": \"Ejecución de demostración con el modelo de reemplazo (guion fijo).\"\n}\n"}}
+      ]
+    },
+    {
+      "texto": "Listo: comando `deudores` agregado en club/deudores.py, con pruebas en tests/test_deudores.py. Informe en /repo/informe.json."
+    }
+  ]
+}
