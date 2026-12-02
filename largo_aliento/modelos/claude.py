@@ -56,7 +56,9 @@ class ModeloClaude:
         if cliente is None:
             import anthropic  # solo se necesita para el modelo real
 
-            cliente = anthropic.Anthropic(api_key=leer_clave())
+            # Tope por pedido: el límite de tiempo del bucle se revisa entre pasos, así
+            # que un pedido colgado puede pasarse a lo sumo timeout × (max_retries + 1).
+            cliente = anthropic.Anthropic(api_key=leer_clave(), timeout=300.0, max_retries=2)
         self.cliente = cliente
         self.mensajes: list[dict] = []
 

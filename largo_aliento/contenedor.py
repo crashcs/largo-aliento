@@ -88,9 +88,17 @@ class ContenedorAgente:
         docker("rm", "-f", self.nombre, timeout=60)
 
 
+# Orden deliberado: primero las pruebas propias del agente (código no confiable
+# que podría escribir en /salida), después lo que se puntúa, que sobrescribe sus
+# archivos. Cada paso tiene su propio tope de tiempo, para que un repo que se
+# cuelga no deje la puntuación sin resultado.
 SCRIPT_PUNTUACION = r"""
 cd /tmp
-python - <<'EOF' > /salida/compila.txt 2>&1
+if [ -d /repo/tests ]; then
+  timeout -k 5 150 python -m pytest -p no:cacheprovider -q --rootdir=/repo /repo/tests --junitxml=/salida/propias.xml > /salida/propias.txt 2>&1
+fi
+rm -f /salida/compila.codigo /salida/ocultas.xml /salida/visibles.xml
+timeout -k 5 60 python - <<'EOF' > /salida/compila.txt 2>&1
 import pathlib, sys
 errores = 0
 for p in sorted(pathlib.Path("/repo").rglob("*.py")):
@@ -101,11 +109,8 @@ for p in sorted(pathlib.Path("/repo").rglob("*.py")):
         print(f"{p}: {e}")
 pathlib.Path("/salida/compila.codigo").write_text(str(1 if errores else 0))
 EOF
-python -m pytest -p no:cacheprovider -q --rootdir=/pruebas /pruebas --junitxml=/salida/ocultas.xml > /salida/ocultas.txt 2>&1
-python -m pytest -p no:cacheprovider -q --rootdir=/visibles /visibles --junitxml=/salida/visibles.xml > /salida/visibles.txt 2>&1
-if [ -d /repo/tests ]; then
-  python -m pytest -p no:cacheprovider -q --rootdir=/repo /repo/tests --junitxml=/salida/propias.xml > /salida/propias.txt 2>&1
-fi
+timeout -k 5 300 python -m pytest -p no:cacheprovider -q --rootdir=/pruebas /pruebas --junitxml=/salida/ocultas.xml > /salida/ocultas.txt 2>&1
+timeout -k 5 150 python -m pytest -p no:cacheprovider -q --rootdir=/visibles /visibles --junitxml=/salida/visibles.xml > /salida/visibles.txt 2>&1
 exit 0
 """
 
