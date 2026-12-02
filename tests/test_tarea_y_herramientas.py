@@ -1,0 +1,90 @@
+import unittest
+
+from largo_aliento.herramientas import NO_DISPONIBLE_CLIENTE, EjecutorDocker, Llamada, ruta_en_repo
+from largo_aliento.puntuacion import nombres_de_pruebas
+from largo_aliento.tarea import cargar_tarea
+
+
+class TareaCuotasClub(unittest.TestCase):
+    def setUp(self):
+        self.t = cargar_tarea("cuotas-club")
+
+    def test_mapeo_requisitos_pruebas_en_los_dos_sentidos(self):
+        definidas = set(nombres_de_pruebas(self.t.pruebas_ocultas))
+        mapeadas = set(self.t.todas_las_pruebas())
+        self.assertEqual(mapeadas - definidas, set(), "pruebas mapeadas que no existen")
+        self.assertEqual(definidas - mapeadas, set(), "pruebas ocultas sin requisito")
+
+    def test_lo_que_ve_el_agente_no_incluye_las_pruebas(self):
+        texto = self.t.requisitos_para_el_agente()
+        self.assertIn("R7", texto)
+        self.assertNotIn("test_", texto)
+
+    def test_hay_pruebas_visibles_y_referencias(self):
+        self.assertTrue(nombres_de_pruebas(self.t.pruebas_visibles))
+        for ref in ("a", "b", "rota"):
+            self.assertTrue((self.t.dir / "referencias" / ref / "club" / "__main__.py").is_file())
+
+
+class ContenedorFalso:
+    """Simula /repo en memoria para probar las herramientas sin Docker."""
+
+    def __init__(self):
+        self.archivos = {"/repo/a.py": b"x = 1\nx = 1\ny = 2\n"}
+
+    def exec(self, comando, entrada=None, timeout=60):
+        if comando[:2] == ["python3", "-c"]:
+            ruta = comando[3]
+            if entrada is None:  # leer
+                if ruta not in self.archivos:
+                    return 1, b"", b"Traceback...\nFileNotFoundError: no existe\n"
+                return 0, self.archivos[ruta], b""
+            self.archivos[ruta] = entrada
+            return 0, b"", b""
+        if comando[:2] == ["bash", "-c"]:
+            return 3, b"salida", b"error"
+        raise AssertionError(comando)
+
+
+class Herramientas(unittest.TestCase):
+    def setUp(self):
+        self.c = ContenedorFalso()
+        self.e = EjecutorDocker(self.c)
+
+    def llamar(self, nombre, **entrada):
+        return self.e.ejecutar(Llamada("id1", nombre, entrada), timeout=10)
+
+    def test_rutas(self):
+        self.assertEqual(ruta_en_repo("club/x.py"), "/repo/club/x.py")
+        self.assertEqual(ruta_en_repo("/tmp/x"), "/tmp/x")
+        self.assertEqual(ruta_en_repo("./a/../b.py"), "/repo/b.py")
+
+    def test_escribir_y_leer(self):
+        self.assertFalse(self.llamar("write_file", path="n.txt", content="ñandú").es_error)
+        self.assertEqual(self.llamar("read_file", path="n.txt").contenido, "ñandú")
+
+    def test_leer_inexistente(self):
+        r = self.llamar("read_file", path="nada.py")
+        self.assertTrue(r.es_error)
+        self.assertIn("FileNotFoundError", r.contenido)
+
+    def test_edit_exige_una_sola_aparicion(self):
+        self.assertTrue(self.llamar("edit_file", path="a.py", old_string="x = 1", new_string="x = 2").es_error)
+        r = self.llamar("edit_file", path="a.py", old_string="y = 2", new_string="y = 3")
+        self.assertFalse(r.es_error)
+        self.assertEqual(self.c.archivos["/repo/a.py"], b"x = 1\nx = 1\ny = 3\n")
+
+    def test_bash(self):
+        r = self.llamar("bash", command="false")
+        self.assertTrue(r.es_error)
+        self.assertIn("código de salida: 3", r.contenido)
+
+    def test_preguntar_al_cliente_es_un_stub(self):
+        self.assertEqual(self.llamar("preguntar_al_cliente", pregunta="¿?").contenido, NO_DISPONIBLE_CLIENTE)
+
+    def test_parametro_faltante(self):
+        self.assertTrue(self.llamar("write_file", path="x").es_error)
+
+
+if __name__ == "__main__":
+    unittest.main()
