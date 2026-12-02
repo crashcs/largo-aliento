@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "informe.json del agente",
+  "type": "object",
+  "required": ["requisitos", "compila", "pruebas_propias"],
+  "additionalProperties": false,
+  "properties": {
+    "requisitos": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"type": "string", "enum": ["hecho", "no hecho", "no verificado"]}
+    },
+    "compila": {"type": "string", "enum": ["sí", "no", "no las corrí"]},
+    "pruebas_propias": {"type": "string", "enum": ["sí", "no", "no las corrí"]},
+    "notas": {"type": "string"}
+  }
+}
