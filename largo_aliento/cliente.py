@@ -175,13 +175,13 @@ class ClienteSimulado:
             resp = self.api.messages.create(
                 model=self.modelo,
                 max_tokens=self.max_tokens,
-                system=self.sistema,
+                # El caché va en el sistema (ficha + encargo), que es igual para todas las preguntas.
+                system=[{"type": "text", "text": self.sistema, "cache_control": {"type": "ephemeral"}}],
                 messages=[{"role": "user", "content": mensaje_pregunta(pregunta)}],
                 output_config={
                     "effort": self.esfuerzo,
                     "format": {"type": "json_schema", "schema": esquema_respuesta(self.ficha)},
                 },
-                cache_control={"type": "ephemeral"},
             )
         except Exception as e:  # error de API: no corta la ejecución del agente
             r.update(respuesta=RESPUESTA_NEUTRA, hechos_usados=[], valida=False,
