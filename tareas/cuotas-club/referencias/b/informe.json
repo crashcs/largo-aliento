@@ -1,0 +1,6 @@
+{
+  "requisitos": {"R1": "hecho", "R2": "hecho", "R3": "hecho", "R4": "hecho", "R5": "hecho", "R6": "hecho", "R7": "hecho"},
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución de referencia B (objetos de valor y formateadores)."
+}
