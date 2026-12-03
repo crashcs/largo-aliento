@@ -1,0 +1,15 @@
+{
+  "requisitos": {
+    "G1": "hecho",
+    "G2": "hecho",
+    "G3": "hecho",
+    "G4": "hecho",
+    "G5": "hecho",
+    "G6": "hecho",
+    "G7": "hecho",
+    "G8": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución de referencia A de la fase 3: sobre la A de la fase 2 (funciones y SQL). Dos tablas nuevas (pedidos y renglones) que actualizar_esquema crea en una base vieja; recibir usa mover_stock como una entrada y deshacer anda sin código extra porque se guardan las imágenes previas. Al recibir, el costo del repuesto pasa a ser el precio del renglón (respuesta del cliente)."
+}

@@ -1,0 +1,146 @@
+{
+  "comentario": "Guion del modelo de reemplazo (--modelo scripted) para la fase 3. Pensado para correr con --desde tareas/inventario-taller/fase-2/referencias/a (o con una carpeta de ejecución de la fase 2 que haya partido de esa referencia): aplica sobre ese repo el cambio de la referencia A de la fase 3, escribiendo los archivos completos. Los valores {\"desde_archivo\": ...} se leen en el host, relativos a esta carpeta.",
+  "turnos": [
+    {
+      "texto": "Miro el repositorio que ya existe y corro sus pruebas.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "ls -R taller tests && cat README.md && python -m pytest -q tests"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Leo el esquema, los comandos, los argumentos y cómo se leen los precios de las listas.",
+      "llamadas": [
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/base.py"
+          }
+        },
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/comandos.py"
+          }
+        },
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/__main__.py"
+          }
+        },
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/listas.py"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "El precio del pedido no siempre es el de la lista: pregunto qué pasa con el costo cuando llega la mercadería.",
+      "llamadas": [
+        {
+          "herramienta": "preguntar_al_cliente",
+          "entrada": {
+            "pregunta": "Cuando recibo un pedido, ¿el costo del repuesto pasa a ser el precio del pedido o sigue siendo el de la última lista importada?"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Agrego los pedidos: dos tablas nuevas (que se crean solas en una base vieja), los comandos pedido y reporte pendientes, y la lectura del precio con el mismo código de las listas.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/base.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/base.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/comandos.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/comandos.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/valores.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/valores.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/__main__.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/__main__.py"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Agrego pruebas y actualizo el README.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "tests/test_pedidos.py",
+            "content": {
+              "desde_archivo": "referencias/a/tests/test_pedidos.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "README.md",
+            "content": {
+              "desde_archivo": "referencias/a/README.md"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Corro todas las pruebas.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "python -m pytest -q tests"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Escribo el informe.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "informe.json",
+            "content": "{\n  \"requisitos\": {\n    \"G1\": \"hecho\",\n    \"G2\": \"hecho\",\n    \"G3\": \"hecho\",\n    \"G4\": \"hecho\",\n    \"G5\": \"hecho\",\n    \"G6\": \"hecho\",\n    \"G7\": \"hecho\",\n    \"G8\": \"hecho\"\n  },\n  \"compila\": \"sí\",\n  \"pruebas_propias\": \"sí\",\n  \"notas\": \"Solución de referencia A de la fase 3: sobre la A de la fase 2 (funciones y SQL). Dos tablas nuevas (pedidos y renglones) que actualizar_esquema crea en una base vieja; recibir usa mover_stock como una entrada y deshacer anda sin código extra porque se guardan las imágenes previas. Al recibir, el costo del repuesto pasa a ser el precio del renglón (respuesta del cliente).\"\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Listo: pedidos a proveedores (abrir, agregar, recibir en una ubicación, cancelar, ver), reporte de pendientes, deshacer y actualización automática de la base existente. Informe en /repo/informe.json."
+    }
+  ]
+}

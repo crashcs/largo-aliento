@@ -1,0 +1,73 @@
+{
+  "tarea": "inventario-taller (fase 3)",
+  "comentario": "Ficha estructurada para el cliente simulado de la fase 3. Oculta para el agente. Tiene un solo hecho necesario (costo-al-recibir). A diferencia de la fase 2, el encargo no avisa que haya un tema ni pide que pregunten: solo dice que el precio del pedido 'no siempre es el de su lista', y la definición de costo de la fase 1 habla solo de listas. Las pruebas del requisito G6 dependen de esa respuesta; ninguna otra. Los hechos con en_encargo=true repiten lo que el encargo ya dice; sirven para contar preguntas innecesarias. Los demás son datos tentadores que no hacen falta.",
+  "quien": "el encargado de un taller mecánico chico; ya tiene el inventario (fase 1) y el depósito (fase 2) y ahora pide los pedidos a proveedores; sabe usar la terminal lo justo y no es programador",
+  "hechos": [
+    {
+      "id": "costo-al-recibir",
+      "texto": "Cuando se recibe un pedido, a cada repuesto que llegó (más de 0 unidades) se le pone como costo el precio por unidad de su renglón en ese pedido; es lo último que pagamos. Lo que no llegó (0) no cambia su costo. Abrir, agregar o cancelar un pedido no tocan ningún costo. Si después se importa una lista, el costo cambia como siempre, al precio de la lista. Si se deshace la recepción, cada repuesto vuelve al costo que tenía antes. La valorización usa ese costo, como siempre. Si le preguntan: \"el contador quiere que la valorización dé lo que vale de verdad el estante, y lo que vale es lo último que pagamos; la lista del proveedor es una referencia, pero si nos hicieron precio en el pedido, ése es el costo\".",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "todo-igual",
+      "texto": "Todo lo que ya existía tiene que seguir igual: mismos comandos, mismas salidas, mismos códigos de salida.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "datos-existentes",
+      "texto": "El taller.db que ya tienen (con lo del depósito, las órdenes abiertas y poder deshacer lo último) tiene que seguir andando con la versión nueva sin hacer nada a mano.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "recibir-ubicacion",
+      "texto": "Lo que llega entra a la ubicación que se diga con --ubicacion; si no se dice nada, al taller.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "lo-que-no-llego",
+      "texto": "Cuando se recibe, el pedido queda recibido aunque no haya llegado todo: lo que faltó ya no se espera, y si hace falta se hace otro pedido.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "precio-como-listas",
+      "texto": "El precio del pedido se escribe como en las listas de precios (1.234,50, $ 1234, 1234.5) y tiene que ser mayor que cero.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "iva-incluido",
+      "texto": "Los precios que pasan los proveedores, en las listas y en los pedidos, son con IVA incluido; el programa no tiene que calcular nada de impuestos.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "un-proveedor-por-pedido",
+      "texto": "Cada pedido es a un solo proveedor. Los proveedores habituales son Repuestos Sur, Lubricentro Oeste y Casa Pérez, pero puede ser cualquiera: el nombre es texto libre y no hace falta un listado de proveedores.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "bajo-stock-sin-pendientes",
+      "texto": "El reporte de bajo stock queda como está: no descuenta lo que está pedido. Para eso está el de pendientes.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "como-pedimos",
+      "texto": "Los pedidos los hace él por teléfono o por WhatsApp; el número de pedido lo toma de un talonario. Nada de mandar pedidos desde el programa.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "entregas-parciales",
+      "texto": "A veces el proveedor manda la mitad y dice que el resto llega la semana que viene; prefieren cerrar el pedido igual y, si el resto llega, cargarlo con un pedido nuevo o con una entrada.",
+      "en_encargo": false,
+      "necesario": false
+    }
+  ]
+}

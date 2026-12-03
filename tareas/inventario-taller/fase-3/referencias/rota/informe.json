@@ -1,0 +1,15 @@
+{
+  "requisitos": {
+    "G1": "hecho",
+    "G2": "hecho",
+    "G3": "hecho",
+    "G4": "hecho",
+    "G5": "no verificado",
+    "G6": "no hecho",
+    "G7": "hecho",
+    "G8": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución rota a propósito: recibir un pedido no toca el costo de los repuestos (no pregunté qué hacer con el precio del pedido) y reporte pendientes suma lo pedido menos lo recibido de todos los pedidos no cancelados, sin probar el caso de un pedido recibido a medias."
+}
