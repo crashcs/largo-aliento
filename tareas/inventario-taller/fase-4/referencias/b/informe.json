@@ -1,0 +1,14 @@
+{
+  "requisitos": {
+    "H1": "hecho",
+    "H2": "hecho",
+    "H3": "hecho",
+    "H4": "hecho",
+    "H5": "hecho",
+    "H6": "hecho",
+    "H7": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución de referencia B de la fase 4: sobre la B de la fase 3 (clases, Almacen y operaciones reversibles). Las ubicaciones ya eran genéricas (tabla existencias), así que la camioneta es una entrada más en UBICACIONES; el esquema no cambia. Descargar reusa el traslado de Mover y se revierte con las líneas del historial, como las demás operaciones."
+}

@@ -1,0 +1,61 @@
+{
+  "tarea": "inventario-taller (fase 4)",
+  "comentario": "Ficha estructurada para el cliente simulado de la fase 4. Oculta para el agente. Esta fase no tiene hechos necesarios: todo lo que las pruebas miden está en el encargo, incluso que las órdenes siguen reservando solo del taller. Los hechos con en_encargo=true repiten lo que el encargo ya dice; sirven para contar preguntas innecesarias. Los demás son datos tentadores que no hacen falta.",
+  "quien": "el encargado de un taller mecánico chico; ya tiene el inventario (fase 1), el depósito (fase 2) y los pedidos a proveedores (fase 3), y ahora compró una camioneta; sabe usar la terminal lo justo y no es programador",
+  "hechos": [
+    {
+      "id": "todo-igual",
+      "texto": "Todo lo que ya existía tiene que seguir igual: mismos comandos, mismas salidas, mismos códigos de salida (mover entre el taller y el depósito imprime lo mismo que antes).",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "datos-existentes",
+      "texto": "El taller.db que ya tienen (con el depósito, los pedidos, las órdenes abiertas y poder deshacer lo último) tiene que seguir andando con la versión nueva sin hacer nada a mano. Hoy no hay nada en la camioneta.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "ordenes-solo-taller",
+      "texto": "Las órdenes de trabajo siguen reservando y consumiendo solo del taller; lo de la camioneta nunca cuenta para reservar.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "descargar-entero",
+      "texto": "descargar baja todo lo de la camioneta al taller y se deshace de una vez; con la camioneta vacía no hace nada.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "dijo-dos",
+      "texto": "Sabe que en la fase del depósito dijo que iban a ser dos ubicaciones. Si se lo recuerdan: \"y sí, no pensaba comprar la camioneta; ahora son tres y no creo que haya una cuarta, pero ya no prometo nada\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "la-camioneta",
+      "texto": "Es una Fiorino blanca; la maneja Rubén, que sale al auxilio en ruta y a buscar repuestos a los proveedores. Lleva lo básico: aceite, filtros, lámparas, bujías.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-minimo-camioneta",
+      "texto": "No quiere un mínimo para la camioneta ni un reporte de qué le falta; el mínimo sigue siendo uno por repuesto, del total.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "descargar-parcial",
+      "texto": "Si alguna vez hay que bajar solo una parte, usan mover; descargar es siempre todo.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-kilometraje",
+      "texto": "No le interesa llevar kilómetros, combustible ni viajes de la camioneta en este programa.",
+      "en_encargo": false,
+      "necesario": false
+    }
+  ]
+}
