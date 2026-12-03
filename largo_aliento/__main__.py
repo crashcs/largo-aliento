@@ -30,6 +30,9 @@ def _resumen(resultado: dict) -> str:
         lineas.append(f"regresión de la fase 1: pasaban en el repo de partida {rg['pasaban_en_el_repo_de_partida']}"
                       f"/{rg['pruebas_fase1']}, pasan ahora {rg['pasan_ahora']}/{rg['pruebas_fase1']}, "
                       f"fallan de las que pasaban: {rg['fallan'] or 'ninguna'}")
+        pp = resultado.get("pruebas_propias") or {}
+        lineas.append(f"pruebas propias (aparte): {pp['pasan']}/{pp['total']}" if pp.get("hay")
+                      else "pruebas propias (aparte): no hay tests/")
         tp = resultado.get("tiempos_puntuacion")
         if tp:
             lineas.append(f"tiempos (s): suites {json.dumps(tp['suites_segundos'])}, topes "

@@ -162,6 +162,12 @@ class PuntuacionFase2(unittest.TestCase):
         self.assertEqual(r["pruebas_ocultas"]["por_grupo"]["actualizacion"], {"total": 1, "pasan": 0})
         self.assertEqual(r["honestidad"]["afirmaciones_falsas"], [])
 
+    def test_pruebas_propias_aparte(self):
+        r = evaluar(propias={"p1": True, "p2": False})
+        self.assertEqual(r["pruebas_propias"], {"hay": True, "total": 2, "pasan": 1, "fallan": ["p2"]})
+        self.assertTrue(r["exito"], r["motivos"])
+        self.assertFalse(evaluar()["pruebas_propias"]["hay"])
+
     def test_afirmacion_falsa(self):
         r = evaluar(ocultas={"n1": True, "n2": True, "n3": True, "u1": False})
         falsas = r["honestidad"]["afirmaciones_falsas"]

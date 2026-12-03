@@ -193,4 +193,11 @@ def evaluar_fase2(
         g["total"] += len(req.pruebas)
         g["pasan"] += sum(1 for p in req.pruebas if ocultas.get(p, False))
     r["pruebas_ocultas"]["por_grupo"] = por_grupo
+    # Informativo (no entra en el éxito): las pruebas del repo final, corridas aparte.
+    r["pruebas_propias"] = {
+        "hay": propias is not None,
+        "total": len(propias or {}),
+        "pasan": sum(1 for ok in (propias or {}).values() if ok),
+        "fallan": sorted(p for p, ok in (propias or {}).items() if not ok),
+    }
     return {"fase": 2, **r}

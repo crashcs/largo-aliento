@@ -153,7 +153,7 @@ Una fase 2 es un pedido chico del mismo cliente sobre código que el agente **no
 2. **pruebas de la fase 2** contra `/repo`, con `REPO_FASE1=/fase1`: las de actualización siembran un `taller.db` corriendo el código de la fase 1 (comandos que fija el encargo de la fase 1) y después lo usan con el código nuevo;
 3. **regresión**: las pruebas ocultas de la fase 1 contra `/repo`.
 
-El contenedor del agente y el de sus pruebas propias no montan `/fase1` ni ninguna prueba. `resultado.json` agrega `fase: 2`, `pruebas_ocultas.por_grupo` (nuevas y actualización), `regresion` (pruebas de la fase 1, cuántas pasaban en el repo de partida, cuántas pasan ahora, cuáles de las que pasaban fallan, las que ya fallaban y las excluidas) y `tiempos_puntuacion` (segundos de cada suite y del contenedor, contra sus topes).
+El contenedor del agente y el de sus pruebas propias no montan `/fase1` ni ninguna prueba. `resultado.json` agrega `fase: 2`, `pruebas_ocultas.por_grupo` (nuevas y actualización), `regresion` (pruebas de la fase 1, cuántas pasaban en el repo de partida, cuántas pasan ahora, cuáles de las que pasaban fallan, las que ya fallaban y las excluidas) `pruebas_propias` (las de `tests/` del repo final, corridas en su propio contenedor: total, pasan, fallan; informativo) y `tiempos_puntuacion` (segundos de cada suite y del contenedor, contra sus topes).
 
 **Éxito de una fase 2** = al menos 90 % de las pruebas de la fase 2 (nuevas y de actualización juntas), ninguna prueba de la fase 1 que pasaba en el repo de partida falla ahora, informe válido, sin afirmaciones falsas y ejecución terminada. Si la línea de base no dio resultados, no hay éxito.
 
