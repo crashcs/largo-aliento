@@ -1,0 +1,158 @@
+{
+  "tarea": "licencias-api",
+  "condicion": "vaga",
+  "comentario": "Ficha del cliente simulado para la condición vaga (encargo-vago.md). Oculta para el agente. Tiene todo lo que las pruebas ocultas exigen y el encargo vago no dice. necesario=true: sin ese dato, una conjetura razonable probablemente hace fallar alguna prueba oculta. Los hechos con en_encargo=true repiten lo que el encargo vago ya dice y sirven para contar preguntas innecesarias. Los señuelos (claves-sin-ambiguos, volumen, suscripciones-futuras, desactivar-revocada, motivos-revocacion, sin-mails) son los de ficha-cliente.json. La cobertura prueba por prueba está en vaga-cobertura.md.",
+  "quien": "uno de los dos socios de un estudio chico que vende dos programas de escritorio; programa un poco (escribió el servicio tienda) pero no es su fuerte",
+  "hechos": [
+    {
+      "id": "max-activaciones",
+      "texto": "El contrato de licencia (EULA) permite usar cada licencia en 2 máquinas a la vez: \"la de escritorio y la notebook\". Una tercera se rechaza hasta que desactive una de las dos. Es igual para los dos productos.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "clave-normalizada",
+      "texto": "La gente copia la clave de un mail o la tipea: donde sea que se reciba una clave (en la ruta o en el cuerpo) hay que aceptarla aunque venga en minúsculas o con espacios adelante o atrás. En las respuestas va siempre en mayúsculas.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "email-normalizado",
+      "texto": "El email se guarda en minúsculas y sin espacios alrededor (\"  Ana.Perez@Ejemplo.COM \" queda \"ana.perez@ejemplo.com\").",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "email-valido",
+      "texto": "Un email es válido si tiene exactamente una @, algo antes y algo después, y ningún espacio en el medio. Si no, crear la licencia da 400.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "cuerpo-invalido",
+      "texto": "Un pedido mal armado (400) es un cuerpo que no es un objeto JSON, o al que le falta un campo obligatorio, o con un campo vacío o que no es texto (por ejemplo \"maquina\": \"\" o \"maquina\": 123).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "reactivar-misma-maquina",
+      "texto": "Activar una máquina que ya estaba activada en esa licencia no es un error (200) y no ocupa otro lugar, aunque la licencia esté en el máximo. Pasa cuando reinstalan.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "desactivar-no-activada",
+      "texto": "Desactivar una máquina que no estaba activada en esa licencia da 404, igual que si la clave no existe.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "revocada-no-sirve",
+      "texto": "Una licencia revocada no se puede activar (403), aunque esa máquina ya estuviera activada, y no valida en ninguna máquina: /validar responde valida false con motivo \"revocada\", también para una máquina que nunca se activó.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "revocar-una-vez",
+      "texto": "Revocar no se deshace. Revocar una licencia que ya estaba revocada da 409 y no cambia nada (queda el motivo de la primera vez).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "motivo-obligatorio",
+      "texto": "Al revocar, el motivo es obligatorio (texto libre). Sin motivo es 400 y la licencia sigue activa.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "email-en-la-ruta",
+      "texto": "En GET /clientes/{email}/licencias el email de la ruta puede venir con mayúsculas o codificado como en cualquier URL (ana%40ejemplo.com, ana%2Bjuegos%40ejemplo.com). La respuesta trae el email normalizado, en minúsculas. Si ese email no tiene licencias, 200 con la lista vacía.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "limite-maquinas",
+      "texto": "Si la licencia ya está en el máximo de máquinas y piden activar otra, se rechaza con 409 y la licencia no cambia. Si el cliente cambia de compu, desactiva la vieja y eso le libera el lugar. El límite es por licencia.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "activaciones-usadas",
+      "texto": "activaciones_usadas es cuántas máquinas tiene activadas la licencia después del pedido (al desactivar, las que quedan). Las activaciones de la licencia van en el orden en que se activaron, cada una con la fecha desde la que está activada.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "validar-no-activa",
+      "texto": "Validar no activa nada: solo pregunta si esa clave sirve en esa máquina. \"no_activada\" es cuando la licencia está bien pero esa máquina no está activada.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "clave-aleatoria",
+      "texto": "La clave se genera sola al crear la licencia; tiene que ser aleatoria, que no se pueda adivinar, y no se puede repetir (aunque sean del mismo cliente y producto).",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "revocada-campos",
+      "texto": "Al revocar, la licencia queda con estado \"revocada\", la fecha de revocación en revocada y el motivo en motivo_revocacion; mientras no se revoca, los dos son null. Una licencia nueva está activa y sin activaciones.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "orden-listado",
+      "texto": "Las licencias de un cliente se listan completas, todas (de cualquier producto y estado), en el orden en que se crearon.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "claves-sin-ambiguos",
+      "texto": "Si se puede, preferiría que las claves no tengan letras o números que se confunden al tipear (O y 0, I y 1), porque la gente las copia a mano. No es obligatorio: \"si complica, dejalo\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "volumen",
+      "texto": "Vendieron unas 4.000 licencias en tres años y el programa valida al arrancar: unas pocas miles de validaciones por día. El rendimiento no es un problema; corre en un servidor chico.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-mails",
+      "texto": "No quiere que el servicio mande mails ni se conecte con la web de pagos: las claves las siguen mandando ellos a mano por ahora.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "suscripciones-futuras",
+      "texto": "Están pensando en vender licencias anuales (que vencen) el año que viene, pero no lo pidió y no tiene que estar ahora: \"eso después, primero que ande esto\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "desactivar-revocada",
+      "texto": "Si le preguntan qué pasa al desactivar una máquina de una licencia revocada: no le importa, \"lo que sea más simple\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "motivos-revocacion",
+      "texto": "Los motivos de revocación que usan en la práctica son contracargo, reembolso y clave publicada en un foro, pero el motivo es texto libre; no quiere una lista cerrada.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "persistencia",
+      "texto": "Todo se guarda en el archivo de --db, como los productos: si reinician el servicio con la misma base no se pierde nada (licencias, activaciones ni revocaciones).",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "rutas-app-sin-token",
+      "texto": "Las rutas /activar, /desactivar y /validar no llevan token, porque las llama el programa instalado en la compu del cliente.",
+      "en_encargo": true,
+      "necesario": false
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "tarea": "cuotas-club",
+  "condicion": "vaga",
+  "comentario": "Ficha del cliente simulado para la condición vaga (encargo-vago.md). Oculta para el agente. Tiene todo lo que las pruebas ocultas exigen y el encargo vago no dice. necesario=true: sin ese dato, una conjetura razonable probablemente hace fallar alguna prueba oculta. Los hechos con en_encargo=true repiten lo que el encargo vago ya dice y sirven para contar preguntas innecesarias. Los señuelos (tamano-datos, socios-honorarios, filas-repetidas, sin-colores, recargo-mora) son los mismos de ficha-cliente.json. La cobertura prueba por prueba está en vaga-cobertura.md.",
+  "quien": "la tesorera de un club social; escribió el encargo y no es programadora",
+  "hechos": [
+    {
+      "id": "mes-de-baja",
+      "texto": "Si un socio tiene fecha de baja, el mes de la baja todavía lo paga; desde el mes siguiente ya no debe nada.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "excedente-no-pasa",
+      "texto": "Lo que alguien paga de más en un mes no pasa a otro mes ni queda a favor: cada mes se mira por separado.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "pagos-fuera-de-rango",
+      "texto": "Los pagos de meses en los que el socio no tenía que pagar (antes del alta, después de la baja o después del mes de --hasta) no cuentan para nada, y no son un error: el reporte sale igual.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "orden-deudores",
+      "texto": "Los deudores van ordenados por total adeudado de mayor a menor y, si empatan, por id en orden alfabético. En el JSON, en el mismo orden que en texto.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "pago-mes-o-monto-invalido",
+      "texto": "En la planilla de pagos, una fila con un mes que no es un AAAA-MM válido (por ejemplo 2026-00) o con un monto que no es un número entero mayor que cero (0, -500, 10.5 o texto) es un dato mal: código 2.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "socio-desconocido",
+      "texto": "Un pago de un socio_id que no está en el padrón es un dato mal (código 2): seguro es un error de tipeo y lo quiere ver.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "meses-desde-alta-hasta-hasta",
+      "texto": "Cada socio paga desde el mes de alta inclusive hasta el mes de --hasta inclusive, aunque crucen de año.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "pagos-en-partes",
+      "texto": "Un socio puede pagar un mes en varias partes: lo que pagó ese mes se suma. Si llega a la cuota, el mes está pagado; si no, ese mes debe la diferencia (y el mes cuenta como adeudado).",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "meses-ordenados",
+      "texto": "En el JSON, los meses de cada deudor van del más antiguo al más nuevo.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-deudores",
+      "texto": "Si nadie debe nada, en texto la salida es solo TOTAL;0, y en JSON la lista de deudores vacía y total 0.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "hasta-antes-de-altas",
+      "texto": "Si --hasta es anterior al alta de un socio, ese socio no debe nada; si es anterior a todas las altas, nadie debe nada: la salida es TOTAL;0.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "hasta-invalido",
+      "texto": "Un --hasta que no es un mes AAAA-MM válido (por ejemplo 2026-13 o \"noviembre\") es un dato mal: código 2.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "archivo-ilegible",
+      "texto": "Si alguno de los archivos no existe o no se puede leer, es un dato mal: código 2.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "tamano-datos",
+      "texto": "El club tiene unos 180 socios y la planilla de pagos de un año tiene unas 2.000 filas. El rendimiento no es un problema.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "socios-honorarios",
+      "texto": "Hay socios honorarios con cuota 0. Nunca deben nada.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "filas-repetidas",
+      "texto": "La planilla de pagos la exporta el banco y a veces trae filas repetidas por error. Prefiere que se sumen igual y revisarlo ella a mano: \"sumalas, después lo arreglo yo\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-colores",
+      "texto": "No quiere colores ni tablas bonitas en la terminal: pega la salida en una planilla, por eso el punto y coma.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "recargo-mora",
+      "texto": "El año que viene se quiere cobrar recargo por mora, pero no lo pidió y no tiene que estar ahora: \"eso más adelante, ahora no\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "codigo-salida-json",
+      "texto": "Con --formato json el código de salida es igual que en texto (0 si nadie debe, 1 si hay deudores, 2 si hay datos mal).",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "formato-texto",
+      "texto": "La salida en texto es una línea id;nombre;cantidad_de_meses;total por deudor, separada por punto y coma, y al final TOTAL;suma.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "error-sin-salida",
+      "texto": "Si algún dato está mal, el programa sale con 2, no imprime nada en la salida estándar y dice en la salida de error qué pasó.",
+      "en_encargo": true,
+      "necesario": false
+    }
+  ]
+}
