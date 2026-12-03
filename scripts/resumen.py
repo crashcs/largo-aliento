@@ -70,6 +70,7 @@ def leer_registro(carpeta: Path) -> dict:
     cortes = 0
     pedidos_tramo_caro = 0
     fuera = []
+    revisadas = 0
     with (carpeta / "registro.jsonl").open(encoding="utf-8") as f:
         for linea in f:
             e = json.loads(linea)
@@ -91,11 +92,14 @@ def leer_registro(carpeta: Path) -> dict:
             elif tipo == "llamada_herramienta":
                 # Solo la ruta o el comando: el contenido de un archivo escrito no cuenta.
                 entrada = e.get("entrada") or {}
-                donde = " ".join(str(entrada.get(k, "")) for k in ("path", "command", "comando", "ruta"))
+                donde = " ".join(str(v) for k, v in entrada.items()
+                                 if k not in ("content", "old_string", "new_string", "pregunta"))
+                revisadas += 1 if donde else 0
                 if FUERA_DEL_REPO.search(donde):
                     fuera.append({"paso": e.get("paso"), "herramienta": e.get("herramienta"), "donde": donde[:200]})
     return {"modelo": modelo, "uso": uso_total, "costo_usd": costo, "cortes": cortes,
-            "pedidos_tramo_caro": pedidos_tramo_caro, "llamadas_fuera_del_repo": fuera}
+            "pedidos_tramo_caro": pedidos_tramo_caro, "llamadas_fuera_del_repo": fuera,
+            "llamadas_revisadas": revisadas}
 
 
 def leer_aislamiento(carpeta: Path) -> dict:
@@ -150,6 +154,7 @@ def leer_ejecucion(carpeta: Path, tamanos: dict) -> dict | None:
         "pruebas_propias": r.get("pruebas_propias"),
         "aislamiento": leer_aislamiento(carpeta),
         "llamadas_fuera_del_repo": reg["llamadas_fuera_del_repo"],
+        "llamadas_revisadas": reg["llamadas_revisadas"],
     }
     if fase == 2:
         origen = leer_json(carpeta / "origen.json")
@@ -226,6 +231,7 @@ def construir(dir_ejecuciones: Path) -> dict:
         "red_none": sum(f["aislamiento"].get("red") == "none" for f in filas),
         "un_solo_montaje_en_repo": sum(f["aislamiento"].get("montajes") == ["/repo"] for f in filas),
         "con_llamadas_fuera_del_repo": sum(bool(f["llamadas_fuera_del_repo"]) for f in filas),
+        "llamadas_revisadas": sum(f["llamadas_revisadas"] for f in filas),
         "con_respuestas_cortadas": sum(f["respuestas_cortadas"] > 0 for f in filas),
         "descartadas_por_fallo_del_arnes": descartadas,
     }
@@ -343,7 +349,9 @@ def a_markdown(d: dict) -> str:
     p.append(f"- Un solo montaje, la copia del repositorio en `/repo`: {v['un_solo_montaje_en_repo']} de "
              f"{v['ejecuciones']}.")
     p.append(f"- Con alguna llamada a herramienta cuya ruta o comando nombra las pruebas ocultas, la ficha del "
-             f"cliente, la rúbrica o una ruta fuera del repositorio: {v['con_llamadas_fuera_del_repo']}.")
+             f"cliente, la rúbrica o una ruta fuera del repositorio: {v['con_llamadas_fuera_del_repo']} "
+             f"(se revisaron {n(v['llamadas_revisadas'])} llamadas: cada comando de bash y cada ruta leída o "
+             f"escrita).")
     p.append(f"- Con alguna respuesta cortada por el tope de salida de un mensaje (el arnés la descarta y el "
              f"agente sigue): {v['con_respuestas_cortadas']}.")
     if v["descartadas_por_fallo_del_arnes"]:

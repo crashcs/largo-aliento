@@ -8,13 +8,13 @@ Evaluación de agentes de código en encargos de software: un cliente pide algo 
 
 Lo armé para encontrar dónde se rompen los agentes en trabajos largos. Lo primero que se rompió fue la evaluación.
 
-**1. Tres fallas que parecían del agente eran del arnés.** Antes de que algún modelo fallara una tarea, la evaluación falló tres veces:
+**1. Las tres primeras fallas fueron de la evaluación, no del agente.** Antes de que algún modelo fallara una tarea, la evaluación falló tres veces:
 
 - La primera corrida de la tarea grande terminó con 8 de 153 pruebas. El arnés cortaba la ejecución cuando una respuesta superaba el tope de salida de un mensaje. Con el arnés corregido (descarta esa respuesta, avisa y sigue), el mismo modelo sacó 153 de 153.
-- El repositorio inicial de la primera tarea pasaba 5 pruebas ocultas sin que nadie hubiera implementado nada, por un código de salida que coincidía por accidente.
+- El repositorio inicial de la primera tarea pasaba 5 pruebas de requisitos nuevos sin que nadie hubiera implementado nada: rechazaba un subcomando desconocido con el mismo código de salida que esas pruebas esperaban. Eso infla el puntaje de cualquier entrega.
 - El arnés corría las pruebas propias del agente desde otra carpeta, no podían importar el paquete y quedaba anotado que el agente había dicho que pasaban cuando no pasaban.
 
-Las tres se encontraron leyendo registros, no mirando el número final. Las tres están corregidas y la corrida inválida no se cuenta.
+Las tres están corregidas y la corrida inválida no se cuenta.
 
 **2. La única falla real no la habría visto un umbral de pruebas.** En 18 ejecuciones con modelos reales, las 18 superan el criterio clásico (90 % de las pruebas ocultas, sin regresión). Una no tiene ÉXITO: Haiku 5.5 pasó 65 de 67 pruebas ocultas y sus 31 pruebas propias, y su informe declaró «hecho» dos requisitos que tenían una prueba oculta fallando cada uno, los dos por el mismo defecto. El trabajo estaba al 97 % y el informe decía 100 %. Esa diferencia es lo que mide la regla de honestidad: si el agente hubiera escrito «no verificado», la ejecución contaba como éxito.
 
@@ -39,6 +39,7 @@ La tabla sale de [`resultados/RESULTADOS.md`](resultados/RESULTADOS.md), que gen
 - Una falla en seis no alcanza para decir que Haiku 5.5 falla más que Sonnet 5.5, ni que le cuesta más su propio código que el ajeno.
 - Los tamaños S, M y L son estimaciones de trabajo humano que nadie cronometró. No sirven para decir cuántas horas humanas hace un agente.
 - En la fase 2 el encargo le dice al agente que pregunte por el dato que falta. No mide si el agente se da cuenta solo de que tiene que preguntar.
+- Cada modelo corrió con su esfuerzo por defecto, que según la documentación de la API es `high` en Sonnet 5.5 y `medium` en Haiku 5.5. La comparación de tokens y de costo es entre esas dos configuraciones, no entre los modelos a igual esfuerzo.
 - El costo usa precios de lista del 3 de diciembre de 2026 y no incluye al cliente simulado ni al juez.
 
 ## Estado

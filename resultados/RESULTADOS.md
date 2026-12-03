@@ -64,7 +64,7 @@ Fase 2 por combinación (tres repeticiones cada una):
 - Terminadas por el propio agente (no por un límite ni por un error): 18 de 18.
 - Contenedor sin red (`--network none`): 18 de 18.
 - Un solo montaje, la copia del repositorio en `/repo`: 18 de 18.
-- Con alguna llamada a herramienta cuya ruta o comando nombra las pruebas ocultas, la ficha del cliente, la rúbrica o una ruta fuera del repositorio: 0.
+- Con alguna llamada a herramienta cuya ruta o comando nombra las pruebas ocultas, la ficha del cliente, la rúbrica o una ruta fuera del repositorio: 0 (se revisaron 275 llamadas: cada comando de bash y cada ruta leída o escrita).
 - Con alguna respuesta cortada por el tope de salida de un mensaje (el arnés la descarta y el agente sigue): 1.
 - Descartadas por un fallo del arnés, no del modelo, y no contadas arriba: 1 (ver «Límites conocidos» en el README).
 
