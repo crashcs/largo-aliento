@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -317,7 +318,7 @@ def preparar_fase(tarea: Tarea, modelo: str, base_salida: Path, marca: str, desd
         raise ValueError(f"la fase {tarea.fase} necesita --desde (ejecución o repo de la fase {tarea.fase - 1})")
     origen = origen_fase(desde, tarea, linaje)
     carpeta = base_salida / nombre_carpeta(marca, tarea, modelo)
-    carpeta.mkdir(parents=True)
+    carpeta.mkdir(parents=True, exist_ok=True)  # ya reservada en correr()
     copias = [ct.copiar_repo(Path(e["repo"]), carpeta / f"repo-fase{e['fase']}") for e in origen["linaje"]]
     repo = ct.copiar_repo(copias[-1], carpeta / "repo")  # el único montaje del agente
     (repo / "informe.json").unlink(missing_ok=True)
@@ -340,13 +341,23 @@ def correr(tarea: Tarea, modelo, limites: Limites, base_salida: Path, cliente=No
     repo-fase<N-1>/ para la puntuación y para medir el tamaño del cambio; nunca se montan en el
     contenedor del agente."""
     marca = datetime.now().strftime("%Y%m%d-%H%M%S")
+    # Dos ejecuciones lanzadas en el mismo segundo tendrían la misma carpeta: se reserva con un
+    # mkdir (atómico) y, si ya existe, se espera al segundo siguiente.
+    base_salida.mkdir(parents=True, exist_ok=True)
+    while True:
+        try:
+            (base_salida / nombre_carpeta(marca, tarea, modelo.nombre)).mkdir()
+            break
+        except FileExistsError:
+            time.sleep(1)
+            marca = datetime.now().strftime("%Y%m%d-%H%M%S")
     origen = None
     if tarea.fase >= 2:
         carpeta, repo, copias, origen = preparar_fase(tarea, modelo.nombre, base_salida, marca, desde, linaje)
         repo_partida = copias[-1]
     else:
         carpeta = base_salida / nombre_carpeta(marca, tarea, modelo.nombre)
-        carpeta.mkdir(parents=True)
+        carpeta.mkdir(parents=True, exist_ok=True)  # ya reservada en correr()
         repo = ct.copiar_repo(tarea.repo_inicial, carpeta / "repo")  # el único montaje del agente
     registro = Registro(carpeta / "registro.jsonl")
     if origen is not None:

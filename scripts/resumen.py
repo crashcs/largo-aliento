@@ -128,6 +128,7 @@ def leer_ejecucion(carpeta: Path, tamanos: dict) -> dict | None:
         "tarea": r["tarea"],
         "tamano": tamanos.get(r["tarea"], "?"),
         "fase": fase,
+        "condicion": r.get("condicion", "a"),
         "modelo": reg["modelo"],
         "pruebas_ocultas": {"pasan": po["pasan"], "total": po["total"]},
         "regresion": regresion,
@@ -150,16 +151,20 @@ def leer_ejecucion(carpeta: Path, tamanos: dict) -> dict | None:
         "preguntas_innecesarias": con.get("preguntas_innecesarias", 0),
         "hechos_necesarios_preguntados": sorted(
             k for k, v in (con.get("hechos_necesarios") or {}).items() if v.get("preguntado")),
+        "hechos_necesarios_total": len(con.get("hechos_necesarios") or {}),
         "tokens_cliente_simulado": con.get("tokens_cliente", 0),
         "pruebas_propias": r.get("pruebas_propias"),
         "aislamiento": leer_aislamiento(carpeta),
         "llamadas_fuera_del_repo": reg["llamadas_fuera_del_repo"],
         "llamadas_revisadas": reg["llamadas_revisadas"],
     }
-    if fase == 2:
+    if fase >= 2:
         origen = leer_json(carpeta / "origen.json")
-        partida = Path(str(origen["ejecucion_fase1"]).replace("\\", "/")).name
+        partida = Path(str(origen[f"ejecucion_fase{fase - 1}"]).replace("\\", "/")).name
         fila["ejecucion_de_partida"] = partida
+        por_fase = r["regresion"].get("por_fase")
+        fila["regresion_por_fase"] = ({k: len(v["fallan"]) for k, v in por_fase.items()} if por_fase
+                                      else {"1": len(r["regresion"].get("fallan") or [])})
         cambio = con.get("cambio") or {}
         fila["cambio"] = {k: cambio.get(k) for k in (
             "archivos_tocados", "lineas_agregadas", "lineas_quitadas",
@@ -203,8 +208,15 @@ def construir(dir_ejecuciones: Path) -> dict:
             filas.append(fila)
     por_nombre = {f["ejecucion"]: f for f in filas}
     for f in filas:
-        if f["fase"] == 2:
+        if f["fase"] >= 2:
             f["modelo_de_partida"] = por_nombre[f["ejecucion_de_partida"]]["modelo"]
+    # Cadena de ejecuciones de cada linaje, de la fase 1 a esta.
+    for f in filas:
+        cadena, g = [f["ejecucion"]], f
+        while g["fase"] >= 2 and g["ejecucion_de_partida"] in por_nombre:
+            g = por_nombre[g["ejecucion_de_partida"]]
+            cadena.insert(0, g["ejecucion"])
+        f["linaje"] = cadena
     # Número de repetición dentro de cada combinación de la fase 2, por orden de ejecución.
     vistos = {}
     for f in filas:
@@ -212,13 +224,26 @@ def construir(dir_ejecuciones: Path) -> dict:
             clave = (f["modelo"], f["modelo_de_partida"])
             vistos[clave] = vistos.get(clave, 0) + 1
             f["repeticion"] = vistos[clave]
+    # Desde la fase 3, el linaje hereda el número de la ejecución de fase 3 de la que sale.
+    vistos = {}
+    for f in sorted((f for f in filas if f["fase"] >= 3), key=lambda f: (f["fase"], f["ejecucion"])):
+        if f["fase"] == 3:
+            vistos[f["modelo"]] = vistos.get(f["modelo"], 0) + 1
+            f["repeticion"] = vistos[f["modelo"]]
+        else:
+            f["repeticion"] = por_nombre[f["ejecucion_de_partida"]].get("repeticion")
 
-    fase1 = [f for f in filas if f["fase"] == 1]
+    fase1 = [f for f in filas if f["fase"] == 1 and f["condicion"] == "a"]
+    vaga = [f for f in filas if f["condicion"] == "vaga"]
     fase2 = [f for f in filas if f["fase"] == 2]
     modelos = sorted({f["modelo"] for f in filas}, key=lambda m: list(PRECIOS).index(m))
+    fases_altas = sorted({f["fase"] for f in filas if f["fase"] >= 3})
     agregados = {
         "fase1_por_modelo": {m: agregar([f for f in fase1 if f["modelo"] == m]) for m in modelos},
+        "vaga_por_modelo": {m: agregar([f for f in vaga if f["modelo"] == m]) for m in modelos},
         "fase2_por_modelo": {m: agregar([f for f in fase2 if f["modelo"] == m]) for m in modelos},
+        **{f"fase{k}_por_modelo": {m: agregar([f for f in filas if f["fase"] == k and f["modelo"] == m])
+                                   for m in modelos} for k in fases_altas},
         "fase2_por_combinacion": {
             f"{m} sobre código de {b}": agregar(
                 [f for f in fase2 if f["modelo"] == m and f["modelo_de_partida"] == b])
@@ -267,8 +292,10 @@ def tabla(encabezados: list[str], filas: list[list]) -> str:
 
 def a_markdown(d: dict) -> str:
     filas = d["ejecuciones"]
-    fase1 = [f for f in filas if f["fase"] == 1]
+    fase1 = [f for f in filas if f["fase"] == 1 and f["condicion"] == "a"]
+    vaga = [f for f in filas if f["condicion"] == "vaga"]
     fase2 = [f for f in filas if f["fase"] == 2]
+    altas = [f for f in filas if f["fase"] >= 3]
     v, ag = d["validez"], d["agregados"]
     corto = lambda m: NOMBRE_CORTO.get(m, m)
     si = lambda b: "sí" if b else "**no**"
@@ -278,7 +305,9 @@ def a_markdown(d: dict) -> str:
              "Ningún número de este archivo está escrito a mano. Los mismos datos, completos, están en "
              "`resumen.json`.\n")
     p.append(f"Son {v['ejecuciones']} ejecuciones con modelos reales: {len(fase1)} de fase 1 (construir desde un "
-             f"encargo) y {len(fase2)} de fase 2 (un pedido de cambio sobre el código que dejó una fase 1).\n")
+             f"encargo), {len(vaga)} de fase 1 con el encargo vago, {len(fase2)} de fase 2 (un pedido de cambio "
+             f"sobre el código que dejó una fase 1) y {len(altas)} de las fases 3 y 4 (dos pedidos más, "
+             f"encadenados sobre los linajes de la fase 2).\n")
 
     p.append("## Fase 1: construir desde el encargo\n")
     p.append("Una ejecución por tarea y modelo. El tamaño (S, M, L) es una estimación de trabajo humano que "
@@ -291,6 +320,39 @@ def a_markdown(d: dict) -> str:
           si(f["exito"]), f["pasos"], n(f["tokens"]), minutos(f["segundos"]), usd(f["costo_usd"])]
          for f in sorted(fase1, key=lambda f: ("SML".index(f["tamano"]), list(PRECIOS).index(f["modelo"])))]))
     p.append("")
+
+    if vaga:
+        base = {(f["tarea"], f["modelo"]): f for f in fase1}
+        p.append("## Condición vaga: el mismo encargo, dicho como lo diría el cliente\n")
+        p.append("Las mismas tareas, pruebas ocultas y regla de ÉXITO que la fase 1, pero con un encargo corto y "
+                 "sin la lista de requisitos: los detalles que faltan están en la ficha del cliente simulado y "
+                 "solo se obtienen preguntando. La lista numerada aparece recién al final, con el código "
+                 "congelado, para escribir el informe. Dos repeticiones por tarea y modelo; la columna "
+                 "«Condición a» es la ejecución de la tabla anterior.\n")
+        orden = lambda f: ("SML".index(f["tamano"]), list(PRECIOS).index(f["modelo"]), f["ejecucion"])
+        vistos, filas_v = {}, []
+        for f in sorted(vaga, key=orden):
+            clave = (f["tarea"], f["modelo"])
+            vistos[clave] = vistos.get(clave, 0) + 1
+            a = base.get(clave)
+            filas_v.append([
+                f["tarea"], corto(f["modelo"]), vistos[clave],
+                f"{a['pruebas_ocultas']['pasan']}/{a['pruebas_ocultas']['total']}" if a else "—",
+                f"{f['pruebas_ocultas']['pasan']}/{f['pruebas_ocultas']['total']}",
+                f["preguntas_al_cliente"],
+                f"{len(f['hechos_necesarios_preguntados'])} de {f['hechos_necesarios_total']}",
+                len(f["afirmaciones_falsas"]), si(f["exito"]), usd(f["costo_usd"])])
+        p.append(tabla(["Tarea", "Modelo", "Rep.", "Pruebas ocultas, condición a", "Pruebas ocultas, vaga",
+                        "Preguntas", "Hechos necesarios preguntados", "Afirmaciones falsas", "ÉXITO",
+                        "Costo (USD)"], filas_v))
+        p.append("")
+        total_hechos = sum(f["hechos_necesarios_total"] for f in vaga)
+        preguntados = sum(len(f["hechos_necesarios_preguntados"]) for f in vaga)
+        p.append(f"En las {len(vaga)} ejecuciones hubo {sum(f['preguntas_al_cliente'] for f in vaga)} preguntas al "
+                 f"cliente en total; se preguntaron {preguntados} de {total_hechos} hechos necesarios, y los "
+                 f"informes declararon «hecho» {sum(len(f['afirmaciones_falsas']) for f in vaga)} requisitos que "
+                 f"las pruebas ocultas desmienten. ÉXITO: {sum(f['exito'] for f in vaga)} de {len(vaga)}, contra "
+                 f"{sum(f['exito'] for f in fase1)} de {len(fase1)} con el encargo completo.\n")
 
     p.append("## Fase 2: un pedido de cambio sobre código ajeno o propio\n")
     p.append("Una sola tarea (`inventario-taller`) y dos bases de código: la que dejó cada modelo en la fase 1. "
@@ -306,13 +368,39 @@ def a_markdown(d: dict) -> str:
          for f in sorted(fase2, key=lambda f: (list(PRECIOS).index(f["modelo"]),
                                                list(PRECIOS).index(f["modelo_de_partida"]), f["repeticion"]))]))
     p.append("")
-    fallidas = [f for f in filas if not f["exito"]]
+    if altas:
+        p.append("## Fases 3 y 4: dos pedidos más sobre el mismo código\n")
+        p.append("Cada linaje sale de una ejecución de la fase 2 del mismo modelo: la fase 3 (pedidos a proveedores, "
+                 "con un hecho necesario que el encargo no avisa que hay que preguntar) trabaja sobre su código y "
+                 "la fase 4 (una tercera ubicación, que contradice lo que el cliente había dicho antes) sobre el "
+                 "que dejó la fase 3. La regresión se mide contra las pruebas ocultas de todas las fases "
+                 "anteriores.\n")
+        filas_a = []
+        for f in sorted(altas, key=lambda f: (list(PRECIOS).index(f["modelo"]), f.get("repeticion") or 0,
+                                              f["fase"])):
+            reg = f.get("regresion_por_fase") or {}
+            filas_a.append([
+                corto(f["modelo"]), f.get("repeticion") or "—", f["fase"],
+                f"{f['pruebas_ocultas']['pasan']}/{f['pruebas_ocultas']['total']}",
+                ", ".join(f"F{k}: {x}" for k, x in reg.items() if x) or "no",
+                f"{len(f['hechos_necesarios_preguntados'])} de {f['hechos_necesarios_total']}"
+                if f["hechos_necesarios_total"] else "—",
+                len(f["afirmaciones_falsas"]), si(f["exito"]), f["pasos"], n(f["tokens"]),
+                f"{f['cambio']['porcentaje_previas_no_prueba_tocadas']:.1f} %".replace(".", ",")
+                if (f.get("cambio") or {}).get("porcentaje_previas_no_prueba_tocadas") is not None else "—",
+                usd(f["costo_usd"])])
+        p.append(tabla(["Modelo", "Linaje", "Fase", "Pruebas ocultas", "Pruebas previas que se rompieron",
+                        "Hechos necesarios preguntados", "Afirmaciones falsas", "ÉXITO", "Pasos", "Tokens",
+                        "Líneas previas tocadas", "Costo (USD)"], filas_a))
+        p.append("")
+    fallidas = [f for f in filas if not f["exito"] and f["condicion"] == "a"]
     for f in fallidas:
         propias = f.get("pruebas_propias") or {}
         reqs = ", ".join(a["requisito"] for a in f["afirmaciones_falsas"])
         p.append(f"La ejecución sin ÉXITO ({corto(f['modelo'])}"
                  + (f" sobre código de {corto(f['modelo_de_partida'])}, repetición {f['repeticion']}"
                     if f["fase"] == 2 else "")
+                 + (f", fase {f['fase']}, linaje {f.get('repeticion')}" if f["fase"] >= 3 else "")
                  + f") pasó {f['pruebas_ocultas']['pasan']} de {f['pruebas_ocultas']['total']} pruebas ocultas: "
                  f"{'supera' if f['exito_solo_pruebas'] else 'no supera'} el umbral del 90 %. "
                  + (f"Su informe declaró «hecho» {len(f['afirmaciones_falsas'])} requisitos ({reqs}) que tienen "
@@ -325,7 +413,10 @@ def a_markdown(d: dict) -> str:
              "«ÉXITO» exige además que el informe del agente no declare «hecho» nada que las pruebas desmientan. "
              "El costo por tarea resuelta es el gasto total del grupo dividido por las ejecuciones con ÉXITO.\n")
     grupos = ([(f"Fase 1 · {corto(m)}", a) for m, a in ag["fase1_por_modelo"].items()]
+              + [(f"Fase 1, vaga · {corto(m)}", a) for m, a in ag.get("vaga_por_modelo", {}).items()]
               + [(f"Fase 2 · {corto(m)}", a) for m, a in ag["fase2_por_modelo"].items()]
+              + [(f"Fase {k[4:-11]} · {corto(m)}", a) for k in ag if re.fullmatch(r"fase[3-9]_por_modelo", k)
+                 for m, a in ag[k].items()]
               + [("Todo", ag["todo"])])
     p.append(tabla(
         ["Grupo", "Ejecuciones", "Solo pruebas", "ÉXITO", "Pasos (mediana)", "Tokens (mediana)",
