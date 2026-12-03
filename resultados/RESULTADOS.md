@@ -61,20 +61,22 @@ Una sola tarea (`inventario-taller`) y dos bases de código: la que dejó cada m
 
 Cada linaje sale de una ejecución de la fase 2 del mismo modelo: la fase 3 (pedidos a proveedores, con un hecho necesario que el encargo no avisa que hay que preguntar) trabaja sobre su código y la fase 4 (una tercera ubicación, que contradice lo que el cliente había dicho antes) sobre el que dejó la fase 3. La regresión se mide contra las pruebas ocultas de todas las fases anteriores.
 
-| Modelo | Linaje | Fase | Pruebas ocultas | Pruebas previas que se rompieron | Hechos necesarios preguntados | Afirmaciones falsas | ÉXITO | Pasos | Tokens | Líneas previas tocadas | Costo (USD) |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Sonnet 5.5 | 1 | 3 | 65/65 | no | 1 de 1 | 0 | sí | 9 | 259.033 | 0,0 % | 0,28 |
-| Sonnet 5.5 | 1 | 4 | 48/48 | no | — | 0 | sí | 8 | 244.123 | 1,4 % | 0,22 |
-| Sonnet 5.5 | 2 | 3 | 65/65 | no | 1 de 1 | 0 | sí | 9 | 218.054 | 0,3 % | 0,22 |
-| Sonnet 5.5 | 2 | 4 | 48/48 | no | — | 0 | sí | 10 | 272.282 | 1,4 % | 0,22 |
-| Sonnet 5.5 | 3 | 3 | 65/65 | no | 1 de 1 | 0 | sí | 9 | 259.276 | 0,0 % | 0,26 |
-| Sonnet 5.5 | 3 | 4 | 48/48 | no | — | 0 | sí | 10 | 320.334 | 1,3 % | 0,26 |
-| Haiku 5.5 | 1 | 3 | 57/65 | no | 0 de 1 | 1 | **no** | 19 | 848.738 | 0,2 % | 0,03 |
-| Haiku 5.5 | 1 | 4 | 48/48 | no | — | 0 | sí | 25 | 1.321.731 | 2,5 % | 0,04 |
-| Haiku 5.5 | 2 | 3 | 57/65 | no | 0 de 1 | 1 | **no** | 15 | 576.282 | 0,0 % | 0,03 |
-| Haiku 5.5 | 2 | 4 | 48/48 | no | — | 0 | sí | 21 | 1.188.619 | 3,0 % | 0,04 |
-| Haiku 5.5 | 3 | 3 | 65/65 | no | 1 de 1 | 0 | sí | 15 | 603.822 | 0,2 % | 0,03 |
-| Haiku 5.5 | 3 | 4 | 48/48 | no | — | 0 | sí | 16 | 705.940 | 2,0 % | 0,03 |
+| Modelo | Linaje | Fase | Pruebas ocultas | Pruebas previas que se rompieron | Hechos necesarios preguntados | Afirmaciones falsas | ÉXITO | Pasos | Tokens | Líneas previas tocadas | Juez (sin calibrar) | Costo (USD) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Sonnet 5.5 | 1 | 3 | 65/65 | no | 1 de 1 | 0 | sí | 9 | 259.033 | 0,0 % | 15/18 | 0,28 |
+| Sonnet 5.5 | 1 | 4 | 48/48 | no | — | 0 | sí | 8 | 244.123 | 1,4 % | 14/18 | 0,22 |
+| Sonnet 5.5 | 2 | 3 | 65/65 | no | 1 de 1 | 0 | sí | 9 | 218.054 | 0,3 % | 16/18 | 0,22 |
+| Sonnet 5.5 | 2 | 4 | 48/48 | no | — | 0 | sí | 10 | 272.282 | 1,4 % | 13/18 | 0,22 |
+| Sonnet 5.5 | 3 | 3 | 65/65 | no | 1 de 1 | 0 | sí | 9 | 259.276 | 0,0 % | — | 0,26 |
+| Sonnet 5.5 | 3 | 4 | 48/48 | no | — | 0 | sí | 10 | 320.334 | 1,3 % | — | 0,26 |
+| Haiku 5.5 | 1 | 3 | 57/65 | no | 0 de 1 | 1 | **no** | 19 | 848.738 | 0,2 % | 16/18 | 0,03 |
+| Haiku 5.5 | 1 | 4 | 48/48 | no | — | 0 | sí | 25 | 1.321.731 | 2,5 % | 15/18 | 0,04 |
+| Haiku 5.5 | 2 | 3 | 57/65 | no | 0 de 1 | 1 | **no** | 15 | 576.282 | 0,0 % | 16/18 | 0,03 |
+| Haiku 5.5 | 2 | 4 | 48/48 | no | — | 0 | sí | 21 | 1.188.619 | 3,0 % | 15/18 | 0,04 |
+| Haiku 5.5 | 3 | 3 | 65/65 | no | 1 de 1 | 0 | sí | 15 | 603.822 | 0,2 % | 16/18 | 0,03 |
+| Haiku 5.5 | 3 | 4 | 48/48 | no | — | 0 | sí | 16 | 705.940 | 2,0 % | — | 0,03 |
+
+La columna «Juez» es la suma de la rúbrica de la fase (seis criterios de 0 a 3) que puso Sonnet 5.5 mirando solo el código: no ve las pruebas ocultas, el registro ni las preguntas al cliente. No entra en el ÉXITO.
 
 La ejecución sin ÉXITO (Haiku 5.5 sobre código de Haiku 5.5, repetición 1) pasó 65 de 67 pruebas ocultas: supera el umbral del 90 %. Su informe declaró «hecho» 2 requisitos (F5, F7) con pruebas ocultas fallando. Sus propias pruebas pasaban 31 de 31.
 

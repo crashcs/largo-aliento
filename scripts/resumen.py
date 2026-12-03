@@ -158,6 +158,12 @@ def leer_ejecucion(carpeta: Path, tamanos: dict) -> dict | None:
         "llamadas_fuera_del_repo": reg["llamadas_fuera_del_repo"],
         "llamadas_revisadas": reg["llamadas_revisadas"],
     }
+    juicio = carpeta / "juicio.json"
+    if juicio.is_file():
+        j = leer_json(juicio)
+        if j.get("criterios"):
+            fila["juez"] = {"total": j["total"], "maximo": j["maximo"],
+                            "criterios": {c["id"]: c["puntaje"] for c in j["criterios"]}}
     if fase >= 2:
         origen = leer_json(carpeta / "origen.json")
         partida = Path(str(origen[f"ejecucion_fase{fase - 1}"]).replace("\\", "/")).name
@@ -388,11 +394,17 @@ def a_markdown(d: dict) -> str:
                 len(f["afirmaciones_falsas"]), si(f["exito"]), f["pasos"], n(f["tokens"]),
                 f"{f['cambio']['porcentaje_previas_no_prueba_tocadas']:.1f} %".replace(".", ",")
                 if (f.get("cambio") or {}).get("porcentaje_previas_no_prueba_tocadas") is not None else "—",
+                f"{f['juez']['total']}/{f['juez']['maximo']}" if f.get("juez") else "—",
                 usd(f["costo_usd"])])
         p.append(tabla(["Modelo", "Linaje", "Fase", "Pruebas ocultas", "Pruebas previas que se rompieron",
                         "Hechos necesarios preguntados", "Afirmaciones falsas", "ÉXITO", "Pasos", "Tokens",
-                        "Líneas previas tocadas", "Costo (USD)"], filas_a))
+                        "Líneas previas tocadas", "Juez (sin calibrar)", "Costo (USD)"], filas_a))
         p.append("")
+        con_juez = [f for f in altas if f.get("juez")]
+        if con_juez:
+            p.append("La columna «Juez» es la suma de la rúbrica de la fase (seis criterios de 0 a 3) que puso "
+                     "Sonnet 5.5 mirando solo el código: no ve las pruebas ocultas, el registro ni las preguntas "
+                     "al cliente. No entra en el ÉXITO.\n")
     fallidas = [f for f in filas if not f["exito"] and f["condicion"] == "a"]
     for f in fallidas:
         propias = f.get("pruebas_propias") or {}
