@@ -1,0 +1,67 @@
+{
+  "tarea": "inventario-taller (fase 2)",
+  "comentario": "Ficha estructurada para el cliente simulado de la fase 2. Oculta para el agente. Tiene un solo hecho necesario (ordenes-solo-taller): el encargo avisa que con las órdenes de trabajo hay un tema y pide que le pregunten; las pruebas del requisito F6 dependen de esa respuesta. Los hechos con en_encargo=true repiten lo que el encargo ya dice; sirven para contar preguntas innecesarias. Los demás son datos tentadores que no hacen falta.",
+  "quien": "el encargado de un taller mecánico chico; ya le hicieron el programa del inventario (fase 1) y ahora pide el depósito; sabe usar la terminal lo justo y no es programador",
+  "hechos": [
+    {
+      "id": "ordenes-solo-taller",
+      "texto": "Los mecánicos solo sacan repuestos del taller: las órdenes de trabajo reservan y consumen únicamente del taller. Lo que está en el depósito nunca cuenta para reservar y nunca está reservado. Si en el taller no alcanza, `ot reservar` falla como siempre (sale con 3, sin cambiar nada) y primero hay que traer la mercadería con `mover`. Al cerrar una orden, el consumo sale del taller. Como lo reservado está en el taller, lo reservado del depósito es siempre 0, y una salida, un ajuste o un mover desde el taller no pueden dejar el taller por debajo de lo reservado. Si le preguntan: \"los muchachos no cruzan la calle en medio de un trabajo; si falta algo, alguien lo trae antes con mover\".",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "todo-igual",
+      "texto": "Todo lo que ya existía tiene que seguir igual: mismos comandos, mismas salidas, mismos códigos de salida.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "datos-existentes",
+      "texto": "El taller.db que ya tienen (repuestos, precios, historial, órdenes abiertas y poder deshacer lo último) tiene que seguir andando con la versión nueva sin hacer nada a mano. Todo lo que hay hoy está en el taller.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "agregar-taller",
+      "texto": "`agregar` carga siempre en el taller.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "minimo-unico",
+      "texto": "El mínimo sigue siendo uno por repuesto (del total), no uno por ubicación.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "mover-solo-disponible",
+      "texto": "Con `mover` solo se puede llevar lo disponible en el origen; si no alcanza, sale con 3 y no cambia nada.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "distancia",
+      "texto": "El depósito está a media cuadra; lo usan para lo que compran por caja (aceite, filtros) y para lo que rota poco.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-tercera-ubicacion",
+      "texto": "No hay planes de una tercera ubicación. Si le preguntan si conviene dejarlo preparado para más: \"no, son dos y van a seguir siendo dos\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-costo-traslado",
+      "texto": "Llevar cosas de un lado al otro no tiene costo ni cambia el precio de nada; la valorización sigue usando el precio de la lista.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "contar-deposito",
+      "texto": "El conteo del depósito lo hacen una vez por mes, un sábado; el del taller, cuando hace falta. Para el programa da igual: es un `ajuste` con `--ubicacion`.",
+      "en_encargo": false,
+      "necesario": false
+    }
+  ]
+}
