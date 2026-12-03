@@ -308,6 +308,79 @@ class ContenedorFaseN(unittest.TestCase):
                                                         Path("s"), t)[-1], viejo)
 
 
+class TareaInventarioFases3y4(unittest.TestCase):
+    """El contenido de las fases 3 y 4 de inventario-taller."""
+
+    def tareas(self):
+        return {n: cargar_tarea("inventario-taller", fase=n) for n in (3, 4)}
+
+    def test_cargan_con_todas_las_anteriores(self):
+        for n, t in self.tareas().items():
+            self.assertEqual(t.dir.name, f"fase-{n}")
+            self.assertEqual([a.fase for a in t.anteriores], list(range(1, n)))
+            self.assertEqual(t.anteriores[-1].dir.name, f"fase-{n - 1}")
+
+    def test_requisitos_y_mapeo_en_los_dos_sentidos(self):
+        from largo_aliento.puntuacion import nombres_de_pruebas
+
+        for n, t in self.tareas().items():
+            letra = {3: "G", 4: "H"}[n]
+            self.assertTrue(all(r.id.startswith(letra) for r in t.requisitos))
+            self.assertEqual({r.grupo for r in t.requisitos}, {"nuevo", "actualizacion"})
+            definidas = nombres_de_pruebas(t.pruebas_ocultas)
+            self.assertEqual(len(definidas), len(set(definidas)), "nombres de pruebas repetidos entre archivos")
+            mapeadas = t.todas_las_pruebas()
+            self.assertEqual(len(mapeadas), len(set(mapeadas)), "una prueba en dos requisitos")
+            self.assertEqual(set(mapeadas), set(definidas))
+
+    def test_hechos_necesarios(self):
+        """La fase 3 tiene uno, que el encargo no anuncia; la fase 4 ninguno."""
+        from largo_aliento.cliente import cargar_ficha
+
+        t = self.tareas()
+        necesarios = {n: [h for h in cargar_ficha(t[n].dir).hechos if h.necesario] for n in (3, 4)}
+        self.assertEqual([h.id for h in necesarios[3]], ["costo-al-recibir"])
+        self.assertFalse(necesarios[3][0].en_encargo)
+        self.assertEqual(necesarios[4], [])
+        self.assertNotIn("pregunt", t[3].encargo.lower())
+        # Las pruebas que dependen del hecho son las de un solo requisito y alcanzan para bajar del umbral.
+        g6 = next(r for r in t[3].requisitos if r.id == "G6")
+        self.assertGreater(len(g6.pruebas) - 1, 0.1 * len(t[3].todas_las_pruebas()))
+
+    def test_la_instruccion_no_trae_encargos_anteriores(self):
+        from largo_aliento.ejecucion import instruccion
+
+        for t in self.tareas().values():
+            texto = instruccion(t)
+            self.assertIn(t.encargo.strip(), texto)
+            for anterior in t.anteriores:
+                for linea in anterior.encargo.splitlines():
+                    if len(linea.strip()) >= 40:
+                        self.assertNotIn(linea.strip(), texto)
+            self.assertNotIn("test_", texto)
+
+    def test_referencias_informes_y_guion(self):
+        for t in self.tareas().values():
+            for ref in ("a", "b", "rota"):
+                self.assertTrue((t.dir / "referencias" / ref / "taller" / "__main__.py").is_file())
+                informe = json.loads((t.dir / "referencias" / ref / "informe.json").read_text(encoding="utf-8"))
+                self.assertEqual(sorted(informe["requisitos"]), sorted(t.ids))
+            falso = json.loads((t.dir / "referencias" / "informe-rota-falso.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(falso["requisitos"].values()), {"hecho"})
+            guion = json.loads((t.dir / "guion-demo.json").read_text(encoding="utf-8"))
+            for turno in guion["turnos"]:
+                for llamada in turno.get("llamadas", []):
+                    contenido = llamada["entrada"].get("content")
+                    if isinstance(contenido, dict):
+                        self.assertTrue((t.dir / contenido["desde_archivo"]).is_file(), contenido)
+
+    def test_linaje_desde_las_referencias(self):
+        t = self.tareas()[4]
+        linaje = resolver_linaje(t.anteriores[-1].dir / "referencias" / "b", t)
+        self.assertEqual([p["repo"].relative_to(t.dir.parent) for p in linaje],
+                         [Path("referencias/b"), Path("fase-2/referencias/b"), Path("fase-3/referencias/b")])
+
+
 # El script de la fase 2 tal como estaba antes de generalizar las fases.
 SCRIPT_FASE2_ANTES = r"""
 cd /tmp
