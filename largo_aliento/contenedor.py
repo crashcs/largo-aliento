@@ -101,7 +101,8 @@ class ContenedorAgente:
 # deje la puntuación sin resultado. Los topes (__T_...__) dependen de la cantidad
 # de pruebas de la tarea: ver tiempos_puntuacion().
 SCRIPT_PROPIAS = r"""
-cd /tmp
+# Desde /repo, como las corre el agente: así las pruebas pueden importar el paquete.
+cd /repo
 if [ -d /repo/tests ]; then
   timeout -k 5 __T_PROPIAS__ python -m pytest -p no:cacheprovider -q --rootdir=/repo /repo/tests --junitxml=/salida/propias.xml > /salida/propias.txt 2>&1
 fi
