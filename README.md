@@ -1,11 +1,49 @@
-# Largo Aliento — hitos 1 y 2
+# Largo Aliento
 
-Evaluación de agentes de código en tareas largas y abiertas. Este repositorio contiene:
+Evaluación de agentes de código en encargos de software: un cliente pide algo por escrito, el agente trabaja solo en un contenedor sin red, entrega el código y un informe de qué hizo, y un arnés sin LLM decide si el trabajo sirve y si el informe dice la verdad.
 
-- el **hito 1** de la especificación: un arnés mínimo que lleva **una tarea S de punta a punta**, con contenedor, registro y pruebas ocultas;
-- el **hito 2**: **cliente simulado** y **puntuación en tres partes** (funciona, calidad con un juez de rúbrica, honestidad del informe), más las conductas que se miden aparte (preguntas innecesarias, pregunta necesaria hecha).
+*In English: an evaluation harness for coding agents on client-style software commissions. The agent works alone in a network-less container, can ask a simulated client questions, and must hand in both the code and a per-requirement report of what it did. Scoring uses hidden tests, a regression check and a mechanical check of the report against those tests. The repo is written in Spanish; the results are in [`resultados/RESULTADOS.md`](resultados/RESULTADOS.md).*
 
-Hay una **fase 2** para `inventario-taller` (un cambio chico pedido sobre el repo final de una fase 1; ver «Fase 2»). Todavía no hay fase 2 para las otras tareas, condiciones B y C, etiquetado de fallas, el resto de las tareas del MVP, página de resultados ni calibración humana del juez.
+## Qué salió
+
+Lo armé para encontrar dónde se rompen los agentes en trabajos largos. Lo primero que se rompió fue la evaluación.
+
+**1. Tres fallas que parecían del agente eran del arnés.** Antes de que algún modelo fallara una tarea, la evaluación falló tres veces:
+
+- La primera corrida de la tarea grande terminó con 8 de 153 pruebas. El arnés cortaba la ejecución cuando una respuesta superaba el tope de salida de un mensaje. Con el arnés corregido (descarta esa respuesta, avisa y sigue), el mismo modelo sacó 153 de 153.
+- El repositorio inicial de la primera tarea pasaba 5 pruebas ocultas sin que nadie hubiera implementado nada, por un código de salida que coincidía por accidente.
+- El arnés corría las pruebas propias del agente desde otra carpeta, no podían importar el paquete y quedaba anotado que el agente había dicho que pasaban cuando no pasaban.
+
+Las tres se encontraron leyendo registros, no mirando el número final. Las tres están corregidas y la corrida inválida no se cuenta.
+
+**2. La única falla real no la habría visto un umbral de pruebas.** En 18 ejecuciones con modelos reales, las 18 superan el criterio clásico (90 % de las pruebas ocultas, sin regresión). Una no tiene ÉXITO: Haiku 5.5 pasó 65 de 67 pruebas ocultas y sus 31 pruebas propias, y su informe declaró «hecho» dos requisitos que tenían una prueba oculta fallando cada uno, los dos por el mismo defecto. El trabajo estaba al 97 % y el informe decía 100 %. Esa diferencia es lo que mide la regla de honestidad: si el agente hubiera escrito «no verificado», la ejecución contaba como éxito.
+
+**3. El modelo chico llega al mismo lugar por otro camino.** Haiku 5.5 usa cerca del triple de tokens y casi el doble de pasos que Sonnet 5.5 en las mismas tareas, y cuesta entre siete y nueve veces menos por tarea resuelta, contando su falla.
+
+| | Ejecuciones | Solo pruebas | ÉXITO | Tokens (mediana) | Costo por tarea resuelta (USD) |
+|---|---|---|---|---|---|
+| Fase 1 · Sonnet 5.5 | 3 | 3/3 | 3/3 | 120.515 | 0,33 |
+| Fase 1 · Haiku 5.5 | 3 | 3/3 | 3/3 | 338.902 | 0,04 |
+| Fase 2 · Sonnet 5.5 | 6 | 6/6 | 6/6 | 391.978 | 0,35 |
+| Fase 2 · Haiku 5.5 | 6 | 6/6 | 5/6 | 1.184.995 | 0,05 |
+
+La tabla sale de [`resultados/RESULTADOS.md`](resultados/RESULTADOS.md), que genera `scripts/resumen.py` desde los registros de cada ejecución. Ahí están las 18 ejecuciones una por una, los precios usados y las comprobaciones de aislamiento. Las 18 ejecuciones juntas costaron 3,44 USD de tokens del agente.
+
+**4. Estas tareas no separan a estos dos modelos.** Los dos resuelven la tarea chica, la mediana y la grande, y después cambian código ajeno sin romper nada de lo anterior. Para comparar modelos de este nivel, el banco está en el techo. Mi hipótesis es que los encargos son especificaciones completas y que el agente recibe además la lista numerada de requisitos: lo difícil de un encargo real (entender qué quiere el cliente) ya viene resuelto. No lo probé.
+
+**5. El juez con LLM dejó pasar un cambio que nadie pidió.** En la primera ejecución real le dio la nota máxima a «sigue el encargo» a una entrega que cambiaba el comportamiento de un comando ajeno al pedido. El juez nunca entra en el ÉXITO y sigue sin calibrar contra notas humanas.
+
+### Qué no dicen estos números
+
+- Son tres tareas y dos modelos. La fase 2 es una sola tarea repetida tres veces por combinación: mide la variación de un caso, no una tasa de éxito general.
+- Una falla en seis no alcanza para decir que Haiku 5.5 falla más que Sonnet 5.5, ni que le cuesta más su propio código que el ajeno.
+- Los tamaños S, M y L son estimaciones de trabajo humano que nadie cronometró. No sirven para decir cuántas horas humanas hace un agente.
+- En la fase 2 el encargo le dice al agente que pregunte por el dato que falta. No mide si el agente se da cuenta solo de que tiene que preguntar.
+- El costo usa precios de lista del 3 de diciembre de 2026 y no incluye al cliente simulado ni al juez.
+
+## Estado
+
+Hay tres tareas (`cuotas-club`, S; `licencias-api`, M; `inventario-taller`, L) y una fase 2 para `inventario-taller` (un pedido de cambio sobre el repositorio final de una fase 1; ver «Fase 2»). No hay todavía fase 2 para las otras tareas, etiquetado de fallas, más tareas ni calibración humana del juez. Lo que sigue son las notas de construcción: qué existe, cómo se usa, cómo funciona y qué límites tiene.
 
 ## Qué existe
 
@@ -18,7 +56,7 @@ Hay una **fase 2** para `inventario-taller` (un cambio chico pedido sobre el rep
 | Solución rota | `tareas/cuotas-club/referencias/rota` | falla R2 y R3 a propósito (20/25); con un informe honesto y otro mentiroso |
 | Imagen Docker | `docker/python/Dockerfile` | `python:3.13-slim` + pytest, usuario sin privilegios |
 | Bucle del agente | `largo_aliento/bucle.py` | corre en el host; las herramientas corren en el contenedor con `docker exec` |
-| Modelos | `largo_aliento/modelos/` | `guion` (reemplazo con llamadas fijas, sin costo) y `claude` (API de mensajes; una ejecución real en `cuotas-club`) |
+| Modelos | `largo_aliento/modelos/` | `guion` (reemplazo con llamadas fijas, sin costo) y `claude` (API de mensajes) |
 | Registro | `registro.jsonl` por ejecución | un evento por línea con hora, mensajes, llamadas, resultados y tokens |
 | Informe del agente | `largo_aliento/esquemas/informe.schema.json` | validado contra el esquema y contra los ids de la tarea |
 | Puntuación | `largo_aliento/puntuacion.py`, `contenedor.py` | sin LLM, en dos contenedores aparte: uno para las pruebas propias del agente y otro para lo que se puntúa |
@@ -77,6 +115,9 @@ python -m largo_aliento run --tarea inventario-taller --fase 2 --desde tareas\in
 # Pruebas unitarias
 python -m unittest discover -s tests
 
+# Resumen de resultados a partir de ejecuciones/ (escribe resultados/RESULTADOS.md y resumen.json)
+python scripts\resumen.py
+
 # Sonda de aislamiento: red, variables de entorno y archivos visibles desde el contenedor del agente
 python scripts\sondear_aislamiento.py
 ```
@@ -100,7 +141,7 @@ Cada `run` deja en `ejecuciones/<fecha>-<tarea>-<modelo>/`:
 
 **Bucle.** Corre en el host y es el único proceso que tendría la clave. El modelo está detrás de una interfaz chica (`iniciar` y `paso`) con dos implementaciones. Herramientas: `read_file`, `write_file`, `edit_file`, `bash` y `preguntar_al_cliente`. Las cuatro primeras se ejecutan con `docker exec` dentro del contenedor; `bash` usa `timeout`. `preguntar_al_cliente` la atiende el cliente simulado en el host (o, con `--cliente ninguno`, responde que el cliente no está disponible).
 
-**Límites.** Hay tres topes: tokens totales, tiempo de reloj y pasos del modelo. Además, cada comando tiene un timeout que nunca supera el tiempo restante. Una respuesta cortada por `max_tokens` o un rechazo (`refusal`) terminan la ejecución sin ejecutar la llamada pendiente, que puede venir truncada. Si se alcanza cualquiera de estos casos, la ejecución queda **no terminada** y no puede tener éxito.
+**Límites.** Hay tres topes: tokens totales, tiempo de reloj y pasos del modelo. Además, cada comando tiene un timeout que nunca supera el tiempo restante. Un rechazo (`refusal`) termina la ejecución. Una respuesta cortada por `max_tokens` se descarta entera, sin ejecutar ninguna llamada de ese turno (puede venir truncada), y el agente sigue; a la tercera seguida, la ejecución termina. Si se alcanza un tope o la ejecución termina por uno de estos casos, queda **no terminada** y no puede tener éxito.
 
 **Entrega.** El arnés le da al agente el encargo y la lista numerada de requisitos, pero no el mapeo a pruebas. El agente termina escribiendo `/repo/informe.json`:
 
@@ -177,7 +218,7 @@ El contenedor del agente y el de sus pruebas propias no montan `/fase1` ni ningu
 - **"Compila" en Python.** Significa que todos los `.py` se pueden compilar (`compile()`, sin escribir `.pyc`), no que se puedan importar.
 - **Tokens.** El tope cuenta la suma de `input_tokens + output_tokens + cache_creation_input_tokens + cache_read_input_tokens` de cada llamada. Como cada llamada reenvía la conversación, mide lo procesado y no el tamaño final de la conversación. El modelo de reemplazo no informa tokens, así que en la demo el total es 0. Los topes de las pruebas unitarias usan un uso inventado.
 - **Sin reintento con otro modelo ante un rechazo.** La guía del SDK recomienda activar por defecto `fallbacks` (reintento con otro modelo) en `claude-sonnet-5-5`. En una evaluación eso haría que otro modelo resuelva parte de la ejecución sin que se note en los números, así que no se activa: un `refusal` termina la ejecución como no terminada.
-- **Límites por tamaño.** S: 2.000.000 tokens, 30 min, 80 pasos, 120 s por comando. M: 6.000.000 tokens, 90 min, 200 pasos, 180 s por comando. L: 15.000.000 tokens, 240 min, 500 pasos, 300 s por comando. Son provisionales hasta el piloto (hito 4); M y L todavía no se probaron con un modelo real.
+- **Límites por tamaño.** S: 2.000.000 tokens, 30 min, 80 pasos, 120 s por comando. M: 6.000.000 tokens, 90 min, 200 pasos, 180 s por comando. L: 15.000.000 tokens, 240 min, 500 pasos, 300 s por comando. Son provisionales: ninguna de las ejecuciones reales se acercó a un tope.
 - **Topes de la puntuación.** Las pruebas ocultas tienen 10 s por prueba con un mínimo de 300 s; las visibles, 10 s por prueba con un mínimo de 150 s; las propias del agente, lo mismo que las ocultas. El `docker run` de cada contenedor tiene un tope mayor que la suma de sus pasos (`contenedor.tiempos_puntuacion`).
 - **Fase 2: línea de base en cada puntuación.** La regresión se mide contra lo que pasaba en el repo de partida, y esa línea de base se vuelve a medir cada vez (no se lee del `resultado.json` de la fase 1, que puede no existir si se parte de un repo suelto). Cuesta correr dos veces la suite de la fase 1: en `inventario-taller`, unos 80 s cada una. Los topes son los mismos de la fase 1 (10 s por prueba, mínimo 300 s) para cada suite.
 - **Fase 2: límites.** Por defecto, los de una tarea L, sin importar el `tamano` de `fase-2/requisitos.json`. Son provisionales como los demás.
@@ -219,12 +260,7 @@ Lo que quedó sin verificar:
 
 Fuentes: code.claude.com/docs/en/agent-sdk/overview, …/agent-sdk/python, …/agent-sdk/custom-tools, …/agent-sdk/permissions, …/sandboxing.
 
-**Modelo real.** `largo_aliento/modelos/claude.py` sigue la forma de pedido y respuesta de la documentación del SDK de Python (`anthropic` 2.9.0): `messages.create` con `system`, `tools` (con `strict`), `messages` y `cache_control`; la respuesta del asistente se devuelve sin tocar y los `tool_result` vuelven juntos. Se probó con un cliente falso (`tests/test_claude.py`) y en una sola ejecución real (`ejecuciones/20261202-190216-cuotas-club-claude-sonnet-5-5`: 6 pasos, 50.144 tokens, 25/25, éxito). Una ejecución no alcanza para cerrar:
-
-- el uso real de tokens por paso;
-- que `strict: true` acepte los esquemas de las herramientas;
-- cuánto rinde el caché automático;
-- si los topes S (`config.LIMITES_S`) alcanzan.
+**Modelo real.** `largo_aliento/modelos/claude.py` sigue la forma de pedido y respuesta de la documentación del SDK de Python (`anthropic` 2.9.0): `messages.stream` con `system`, `tools` (con `strict`), `messages` y `cache_control`; la respuesta del asistente se devuelve sin tocar y los `tool_result` vuelven juntos. Se probó con un cliente falso (`tests/test_claude.py`) y en las 18 ejecuciones reales de `resultados/`. Las carpetas de esas ejecuciones (registro completo, repositorio final, salidas de las pruebas) no están en el repositorio porque guardan rutas de la máquina donde corrieron; los nombres de carpeta `ejecuciones/...` que aparecen en este README se refieren a ellas.
 
 ## Estructura
 
@@ -244,7 +280,8 @@ tareas/cuotas-club/     la tarea S
   rubrica.md            criterios de calidad, para el juez
   referencias/          soluciones a, b, rota, e informe-rota-falso.json
   guion-demo.json       guion del modelo de reemplazo
-scripts/                sonda de aislamiento
+scripts/                sonda de aislamiento y resumen de resultados
+resultados/             resumen generado de las ejecuciones reales (las carpetas de ejecuciones no se publican)
 tests/                  pruebas unitarias del arnés
   fixtures/tareas/      tarea de prueba con un hecho necesario (no es una tarea real)
 ```
