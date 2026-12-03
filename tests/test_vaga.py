@@ -193,11 +193,11 @@ class FaseDeInforme(unittest.TestCase):
 class Carpeta(unittest.TestCase):
     def test_nombre_de_la_carpeta(self):
         marca = "20261203-120000"
-        self.assertEqual(nombre_carpeta(cargar_tarea("cuotas-club"), "guion", marca),
+        self.assertEqual(nombre_carpeta(marca, cargar_tarea("cuotas-club"), "guion"),
                          "20261203-120000-cuotas-club-guion")
-        self.assertEqual(nombre_carpeta(cargar_tarea("cuotas-club", condicion="vaga"), "guion", marca),
+        self.assertEqual(nombre_carpeta(marca, cargar_tarea("cuotas-club", condicion="vaga"), "guion"),
                          "20261203-120000-cuotas-club-vaga-guion")
-        self.assertEqual(nombre_carpeta(cargar_tarea("inventario-taller", fase=2), "claude-sonnet-5-5", marca),
+        self.assertEqual(nombre_carpeta(marca, cargar_tarea("inventario-taller", fase=2), "claude-sonnet-5-5"),
                          "20261203-120000-inventario-taller-fase2-claude-sonnet-5-5")
 
 

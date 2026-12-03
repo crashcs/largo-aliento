@@ -1,0 +1,15 @@
+{
+  "requisitos": {
+    "G1": "hecho",
+    "G2": "hecho",
+    "G3": "hecho",
+    "G4": "hecho",
+    "G5": "hecho",
+    "G6": "hecho",
+    "G7": "hecho",
+    "G8": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Todo hecho y probado."
+}

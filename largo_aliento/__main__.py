@@ -1,8 +1,8 @@
 """CLI: python -m largo_aliento <comando>.
 
   run        una ejecución de punta a punta (agente + cliente simulado + puntuación);
-             con --fase 2 --desde, una fase 2 sobre el repo final de una fase 1
-  puntuar    puntúa un repo ya terminado (sin agente); con --fase 2 --desde, como fase 2
+             con --fase N --desde, una fase N (2, 3, ...) sobre el repo final de una fase N-1
+  puntuar    puntúa un repo ya terminado (sin agente); con --fase N --desde, como fase N
   preguntar  le hace una pregunta suelta al cliente simulado de una tarea
   juzgar     puntúa un repo terminado (o una ejecución) contra la rúbrica, con un LLM juez
   imagen     construye la imagen Docker de las tareas
@@ -15,21 +15,23 @@ from pathlib import Path
 
 from .bucle import Limites
 from .config import EJECUCIONES, MODELO_CLAUDE, MODELO_CLIENTE, MODELO_JUEZ, TAREAS, limites_para
-from .ejecucion import correr, guardar_json, instruccion, puntuar_repo, puntuar_repo_fase2, resolver_desde
+from .ejecucion import correr, guardar_json, instruccion, puntuar_repo, puntuar_repo_fase, resolver_linaje
 from .tarea import cargar_tarea
 
 
 def _resumen(resultado: dict) -> str:
     po = resultado["pruebas_ocultas"]
     lineas = [f"pruebas ocultas: {po['pasan']}/{po['total']} ({po['proporcion']:.0%})"]
-    if resultado.get("fase") == 2:
+    if resultado.get("fase", 1) >= 2:
         rg = resultado["regresion"]
         lineas += [f"  grupo {nombre}: {v['pasan']}/{v['total']}" for nombre, v in po.get("por_grupo", {}).items()]
         lineas.append("  por requisito: " + ", ".join(
             f"{k} {v['pasan']}/{v['pruebas']}" for k, v in resultado["por_requisito"].items()))
-        lineas.append(f"regresión de la fase 1: pasaban en el repo de partida {rg['pasaban_en_el_repo_de_partida']}"
-                      f"/{rg['pruebas_fase1']}, pasan ahora {rg['pasan_ahora']}/{rg['pruebas_fase1']}, "
-                      f"fallan de las que pasaban: {rg['fallan'] or 'ninguna'}")
+        por_fase = rg.get("por_fase") or {"1": {**rg, "pruebas": rg["pruebas_fase1"]}}
+        for k, v in por_fase.items():
+            lineas.append(f"regresión de la fase {k}: pasaban en el repo de partida "
+                          f"{v['pasaban_en_el_repo_de_partida']}/{v['pruebas']}, pasan ahora "
+                          f"{v['pasan_ahora']}/{v['pruebas']}, fallan de las que pasaban: {v['fallan'] or 'ninguna'}")
         pp = resultado.get("pruebas_propias") or {}
         lineas.append(f"pruebas propias (aparte): {pp['pasan']}/{pp['total']}" if pp.get("hay")
                       else "pruebas propias (aparte): no hay tests/")
@@ -51,15 +53,30 @@ def _resumen(resultado: dict) -> str:
 
 
 def _tarea_y_fase(a):
-    """Valida --fase/--desde (y --condicion en run) y carga la tarea de esa fase."""
+    """Valida --fase/--desde/--linaje (y --condicion en run) y carga la tarea de esa fase."""
     condicion = getattr(a, "condicion", "a")
-    if a.fase == 2 and condicion != "a":
-        raise SystemExit("--condicion vaga es solo para la fase 1: la fase 2 existe únicamente en la condición a")
-    if a.fase == 2 and not a.desde:
-        raise SystemExit("--fase 2 necesita --desde (la carpeta de una ejecución de la fase 1 o su repo)")
-    if a.fase == 1 and a.desde:
-        raise SystemExit("--desde es solo para --fase 2")
-    return cargar_tarea(a.tarea, fase=a.fase, condicion=condicion)
+    if a.fase >= 2 and condicion != "a":
+        raise SystemExit("--condicion vaga es solo para la fase 1: las fases 2 en adelante existen únicamente "
+                         "en la condición a")
+    if a.fase < 1:
+        raise SystemExit("--fase es 1, 2, 3...")
+    if a.fase >= 2 and not a.desde:
+        raise SystemExit(f"--fase {a.fase} necesita --desde (la carpeta de una ejecución de la fase {a.fase - 1} "
+                         f"o su repo)")
+    if a.fase == 1 and (a.desde or a.linaje):
+        raise SystemExit("--desde y --linaje son solo para --fase 2 o más")
+    try:
+        return cargar_tarea(a.tarea, fase=a.fase, condicion=condicion)
+    except FileNotFoundError as e:
+        raise SystemExit(str(e))
+
+
+def _linaje(a, tarea) -> list[dict]:
+    """Los repos de las fases 1..N-1 (ver ejecucion.resolver_linaje)."""
+    try:
+        return resolver_linaje(Path(a.desde), tarea, [Path(x) for x in a.linaje or []])
+    except (ValueError, FileNotFoundError) as e:
+        raise SystemExit(str(e))
 
 
 def _resumen_cambio(c: dict) -> str:
@@ -88,15 +105,18 @@ def cmd_run(a) -> int:
         from .cliente import ClienteSimulado, cargar_ficha
 
         cliente = ClienteSimulado(cargar_ficha(tarea.dir, tarea.ficha_archivo), tarea.encargo, a.modelo_cliente)
-    # La fase 2 usa por defecto el presupuesto de una tarea L; las banderas lo cambian.
-    tamano = "L" if tarea.fase == 2 else tarea.tamano
+    # Las fases 2 en adelante usan por defecto el presupuesto de una tarea L; las banderas lo cambian.
+    tamano = "L" if tarea.fase >= 2 else tarea.tamano
     valores = limites_para(tamano, max_tokens=a.max_tokens, max_segundos=a.max_segundos,
                            max_pasos=a.max_pasos, timeout_bash=a.timeout_bash)
     limites = Limites(**valores)
     print(f"tarea {tarea.slug} fase {tarea.fase} condición {tarea.condicion} (tamaño {tamano}); "
           f"límites: {json.dumps(valores)}", flush=True)
     print(f"instrucción al agente: {len(instruccion(tarea))} caracteres", flush=True)
-    carpeta = correr(tarea, modelo, limites, Path(a.salida), cliente, desde=Path(a.desde) if a.desde else None)
+    if tarea.fase >= 2:
+        _linaje(a, tarea)  # valida --desde/--linaje antes de gastar nada
+    carpeta = correr(tarea, modelo, limites, Path(a.salida), cliente, desde=Path(a.desde) if a.desde else None,
+                     linaje=[Path(x) for x in a.linaje or []])
     resultado = json.loads((carpeta / "resultado.json").read_text(encoding="utf-8"))
     print(f"ejecución: {carpeta}")
     print(f"terminada: {resultado['ejecucion']['terminada']} ({resultado['ejecucion']['motivo']}), "
@@ -117,7 +137,7 @@ def cmd_preguntar(a) -> int:
     from .registro import Registro
 
     tarea = cargar_tarea(a.tarea, Path(a.tareas) if a.tareas else TAREAS)
-    cliente = ClienteSimulado(cargar_ficha(tarea.dir), tarea.encargo, a.modelo_cliente)
+    cliente = ClienteSimulado(cargar_ficha(tarea.dir, tarea.ficha_archivo), tarea.encargo, a.modelo_cliente)
     r = cliente.preguntar(a.pregunta)
     registro = Registro(EJECUCIONES / "preguntas" / f"{tarea.slug}.jsonl")
     registro.evento("pregunta_cliente", tarea=tarea.slug, pregunta=r["pregunta"], respuesta=r["respuesta"],
@@ -137,14 +157,16 @@ def cmd_juzgar(a) -> int:
     tarea = cargar_tarea(a.tarea, fase=a.fase)
     repo, carpeta = destino_juicio(Path(a.objetivo), tarea, Path(a.salida) if a.salida else None, EJECUCIONES)
     inicial = None
-    if tarea.fase == 2:
-        # El diff de una fase 2 es contra el repo de la fase 1 del que partió.
+    if tarea.fase >= 2:
+        # El diff de una fase N es contra el repo de la fase N-1 del que partió.
+        n = tarea.fase - 1
         if a.desde:
-            inicial = resolver_desde(Path(a.desde))[0]
-        elif (Path(a.objetivo).resolve() / "repo-fase1").is_dir():
-            inicial = Path(a.objetivo).resolve() / "repo-fase1"
+            inicial = _linaje(a, tarea)[-1]["repo"]
+        elif (Path(a.objetivo).resolve() / f"repo-fase{n}").is_dir():
+            inicial = Path(a.objetivo).resolve() / f"repo-fase{n}"
         else:
-            raise SystemExit("--fase 2 necesita --desde (o la carpeta de una ejecución de fase 2, con repo-fase1/)")
+            raise SystemExit(f"--fase {tarea.fase} necesita --desde (o la carpeta de una ejecución de fase "
+                             f"{tarea.fase}, con repo-fase{n}/)")
     juicio = juzgar(repo, tarea, a.modelo_juez, esfuerzo=a.esfuerzo, inicial=inicial)
     carpeta.mkdir(parents=True, exist_ok=True)
     guardar_json(carpeta / "juicio.json", juicio)
@@ -164,9 +186,10 @@ def cmd_juzgar(a) -> int:
 def cmd_puntuar(a) -> int:
     tarea = _tarea_y_fase(a)
     repo = Path(a.repo).resolve()
-    sufijo = "-fase2" if tarea.fase == 2 else ""
+    sufijo = f"-fase{tarea.fase}" if tarea.fase >= 2 else ""
     salida = Path(a.salida) if a.salida else EJECUCIONES / "puntuaciones" / f"{tarea.slug}{sufijo}-{repo.name}"
-    if tarea.fase == 2:
+    linaje = _linaje(a, tarea) if tarea.fase >= 2 else None
+    if tarea.fase >= 2:
         r = salida.resolve()
         if r == repo or repo in r.parents:
             raise SystemExit("--salida no puede ser el repo puntuado ni estar dentro de él")
@@ -176,18 +199,18 @@ def cmd_puntuar(a) -> int:
         shutil.rmtree(salida)
     salida.mkdir(parents=True)
     informe = Path(a.informe) if a.informe else None
-    if tarea.fase == 2:
+    if tarea.fase >= 2:
         from .cambio import medir_cambio
 
-        repo_fase1 = resolver_desde(Path(a.desde))[0]
-        resultado = puntuar_repo_fase2(repo, tarea, repo_fase1, informe, salida / "trabajo")
-        resultado["conductas"] = {"cambio": medir_cambio(repo_fase1, repo)}
+        repos = [e["repo"] for e in linaje]
+        resultado = puntuar_repo_fase(repo, tarea, repos, informe, salida / "trabajo")
+        resultado["conductas"] = {"cambio": medir_cambio(repos[-1], repo)}
     else:
         resultado = puntuar_repo(repo, tarea, informe, salida / "trabajo")
     guardar_json(salida / "resultado.json", resultado)
     print(f"resultado: {salida / 'resultado.json'}")
     print(_resumen(resultado))
-    if tarea.fase == 2:
+    if tarea.fase >= 2:
         print(_resumen_cambio(resultado["conductas"]["cambio"]))
     return 0 if resultado["exito"] else 1
 
@@ -201,9 +224,13 @@ def cmd_imagen(a) -> int:
 
 
 def _argumentos_fase(p):
-    p.add_argument("--fase", type=int, choices=[1, 2], default=1,
-                   help="1 (por defecto) o 2: el cambio de tareas/<tarea>/fase-2/ sobre el repo de una fase 1")
-    p.add_argument("--desde", help="fase 2: la carpeta de una ejecución de la fase 1 (con repo/) o un repo de fase 1")
+    p.add_argument("--fase", type=int, default=1,
+                   help="1 (por defecto) o N >= 2: el cambio de tareas/<tarea>/fase-N/ sobre el repo de una fase N-1")
+    p.add_argument("--desde", help="fase N >= 2: la carpeta de una ejecución de la fase N-1 (con repo/) o un repo "
+                                   "de la fase N-1")
+    p.add_argument("--linaje", action="append", metavar="REPO",
+                   help="fase N >= 3 con un --desde que es un repo suelto y no una referencia de la tarea: los "
+                        "repos de las fases 1..N-2, uno por vez y en orden")
 
 
 def main(argv=None) -> int:

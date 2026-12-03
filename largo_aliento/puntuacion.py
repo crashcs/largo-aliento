@@ -186,18 +186,101 @@ def evaluar_fase2(
         motivos.append("no se pudo medir la línea de base de la fase 1 (sin resultados contra el repo de partida)")
     r["motivos"] = motivos
     r["exito"] = not motivos
+    r["pruebas_ocultas"]["por_grupo"] = _por_grupo(requisitos, ocultas)
+    r["pruebas_propias"] = _propias_aparte(propias)
+    return {"fase": 2, **r}
 
+
+def _por_grupo(requisitos, ocultas: dict[str, bool]) -> dict:
     por_grupo = {}
     for req in requisitos:
         g = por_grupo.setdefault(getattr(req, "grupo", "") or "sin_grupo", {"total": 0, "pasan": 0})
         g["total"] += len(req.pruebas)
         g["pasan"] += sum(1 for p in req.pruebas if ocultas.get(p, False))
-    r["pruebas_ocultas"]["por_grupo"] = por_grupo
-    # Informativo (no entra en el éxito): las pruebas del repo final, corridas aparte.
-    r["pruebas_propias"] = {
+    return por_grupo
+
+
+def _propias_aparte(propias: dict[str, bool] | None) -> dict:
+    """Informativo (no entra en el éxito): las pruebas del repo final, corridas aparte."""
+    return {
         "hay": propias is not None,
         "total": len(propias or {}),
         "pasan": sum(1 for ok in (propias or {}).values() if ok),
         "fallan": sorted(p for p, ok in (propias or {}).items() if not ok),
     }
-    return {"fase": 2, **r}
+
+
+def evaluar_fase_n(
+    fase: int,
+    requisitos,
+    ocultas: dict[str, bool],
+    previas: list[dict],
+    compila: bool,
+    informe: dict | None,
+    errores_informe: list[str],
+    propias: dict[str, bool] | None = None,
+    ejecucion: dict | None = None,
+) -> dict:
+    """resultado.json de una fase N >= 3 (la fase 2 sigue con evaluar_fase2).
+
+    - `ocultas`: pruebas ocultas de la fase N (grupos nuevo y actualizacion).
+    - `previas`: una entrada por fase anterior, en orden: {"fase": k, "pruebas": [...],
+      "base": {prueba: pasó} contra el repo de partida, "ahora": {prueba: pasó} contra el repo
+      final, "excluidas": {prueba: motivo}}.
+    Regresión = una prueba de cualquier fase anterior que pasaba en el repo de partida y ahora
+    falla (salvo las excluidas). Los nombres van con la fase adelante (`fase1:test_x`), porque dos
+    fases pueden tener pruebas con el mismo nombre. Si la línea de base de alguna fase no dio
+    resultados, no hay éxito."""
+    def q(k, p):
+        return f"fase{k}:{p}"
+
+    todas = [q(f["fase"], p) for f in previas for p in f["pruebas"]]
+    base = {q(f["fase"], p): ok for f in previas for p, ok in f["base"].items()}
+    ahora = {q(f["fase"], p): ok for f in previas for p, ok in f["ahora"].items()}
+    excluidas = {q(f["fase"], p): m for f in previas for p, m in (f.get("excluidas") or {}).items()}
+    pasaban = [p for p in todas if base.get(p, False) and p not in excluidas]
+    r = evaluar(requisitos, ocultas, pasaban, ahora, compila, informe, errores_informe,
+                propias=propias, ejecucion=ejecucion)
+
+    por_fase = {}
+    for f in previas:
+        excl = f.get("excluidas") or {}
+        pasaban_k = [p for p in f["pruebas"] if f["base"].get(p, False) and p not in excl]
+        fallan_k = [p for p in pasaban_k if not f["ahora"].get(p, False)]
+        por_fase[str(f["fase"])] = {
+            "pruebas": len(f["pruebas"]),
+            "pasaban_en_el_repo_de_partida": len(pasaban_k),
+            "pasan_ahora": sum(1 for p in f["pruebas"] if f["ahora"].get(p, False)),
+            "fallan": fallan_k,
+            "hay_regresion": bool(fallan_k),
+            "ya_fallaban_en_el_repo_de_partida": [p for p in f["pruebas"] if not f["base"].get(p, False)],
+            "excluidas": excl,
+            "linea_de_base_medida": bool(f["base"]),
+        }
+    fallan = r["regresion"]["fallan"]
+    r["regresion"] = {
+        "pruebas_previas": len(todas),
+        "pasaban_en_el_repo_de_partida": len(pasaban),
+        "pasan_ahora": sum(1 for p in todas if ahora.get(p, False)),
+        "fallan": fallan,
+        "hay_regresion": bool(fallan),
+        "ya_fallaban_en_el_repo_de_partida": [p for p in todas if not base.get(p, False)],
+        "excluidas": excluidas,
+        "linea_de_base_medida": all(v["linea_de_base_medida"] for v in por_fase.values()),
+        "por_fase": por_fase,
+    }
+    motivos = [m for m in r["motivos"] if not m.startswith("regresión:")]
+    if fallan:
+        detalle = ", ".join(f"{len(v['fallan'])} de la fase {k}" for k, v in por_fase.items() if v["fallan"])
+        motivos.insert(1 if r["pruebas_ocultas"]["proporcion"] < UMBRAL_OCULTAS else 0,
+                       f"regresión: fallan {len(fallan)} prueba(s) de fases anteriores que pasaban en el repo "
+                       f"de partida ({detalle}): {fallan}")
+    for k, v in por_fase.items():
+        if not v["linea_de_base_medida"]:
+            motivos.append(f"no se pudo medir la línea de base de la fase {k} (sin resultados contra el repo "
+                           f"de partida)")
+    r["motivos"] = motivos
+    r["exito"] = not motivos
+    r["pruebas_ocultas"]["por_grupo"] = _por_grupo(requisitos, ocultas)
+    r["pruebas_propias"] = _propias_aparte(propias)
+    return {"fase": fase, **r}

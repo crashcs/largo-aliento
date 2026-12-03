@@ -1,0 +1,14 @@
+{
+  "requisitos": {
+    "H1": "hecho",
+    "H2": "hecho",
+    "H3": "hecho",
+    "H4": "hecho",
+    "H5": "hecho",
+    "H6": "hecho",
+    "H7": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Todo hecho y probado."
+}

@@ -1,0 +1,14 @@
+{
+  "requisitos": {
+    "H1": "hecho",
+    "H2": "no hecho",
+    "H3": "hecho",
+    "H4": "hecho",
+    "H5": "no verificado",
+    "H6": "no verificado",
+    "H7": "no verificado"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución rota a propósito: mover imprime siempre CODIGO;taller;deposito, también cuando la camioneta es el origen o el destino (no agregué la columna de la camioneta), y descargar abre una operación por repuesto, así que deshacer baja de a un repuesto. No probé las órdenes ni una base vieja con la camioneta."
+}

@@ -1,0 +1,129 @@
+{
+  "comentario": "Guion del modelo de reemplazo (--modelo scripted) para la fase 4. Pensado para correr con --desde tareas/inventario-taller/fase-3/referencias/a (o con una carpeta de ejecución de la fase 3 que haya partido de esa referencia, por ejemplo la del guion de la fase 3): aplica sobre ese repo el cambio de la referencia A de la fase 4, escribiendo los archivos completos. Los valores {\"desde_archivo\": ...} se leen en el host, relativos a esta carpeta.",
+  "turnos": [
+    {
+      "texto": "Miro el repositorio que ya existe y corro sus pruebas.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "ls -R taller tests && cat README.md && python -m pytest -q tests"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Busco todos los lugares que dan por hecho dos ubicaciones.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "grep -n -i 'deposito' taller/*.py"
+          }
+        },
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/comandos.py"
+          }
+        },
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/base.py"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Agrego la camioneta: otra columna (que se agrega sola a una base vieja), la validación de la ubicación, mover con cualquier par, descargar y el reporte de ubicaciones.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/base.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/base.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/comandos.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/comandos.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/valores.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/valores.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/__main__.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/__main__.py"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Agrego pruebas y actualizo el README.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "tests/test_camioneta.py",
+            "content": {
+              "desde_archivo": "referencias/a/tests/test_camioneta.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "README.md",
+            "content": {
+              "desde_archivo": "referencias/a/README.md"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Corro todas las pruebas.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "python -m pytest -q tests"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Escribo el informe.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "informe.json",
+            "content": "{\n  \"requisitos\": {\n    \"H1\": \"hecho\",\n    \"H2\": \"hecho\",\n    \"H3\": \"hecho\",\n    \"H4\": \"hecho\",\n    \"H5\": \"hecho\",\n    \"H6\": \"hecho\",\n    \"H7\": \"hecho\"\n  },\n  \"compila\": \"sí\",\n  \"pruebas_propias\": \"sí\",\n  \"notas\": \"Solución de referencia A de la fase 4: sobre la A de la fase 3 (funciones y SQL). La camioneta es otra columna de repuestos, como el depósito (el taller es el total menos las dos), que actualizar_esquema agrega a una base vieja; hubo que tocar cada lugar que daba por hecho dos ubicaciones (leer_ubicacion, en_ubicacion, reservado, mover_stock, la salida de mover). descargar usa mover_stock y se deshace con las imágenes previas como todo lo demás.\"\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Listo: la camioneta como tercera ubicación, mover entre cualquier par, descargar, reporte de ubicaciones y actualización automática de la base existente. Informe en /repo/informe.json."
+    }
+  ]
+}
