@@ -16,35 +16,44 @@ Lo armé para encontrar dónde se rompen los agentes en trabajos largos. Lo prim
 
 Las tres están corregidas y la corrida inválida no se cuenta.
 
-**2. La única falla real no la habría visto un umbral de pruebas.** En 18 ejecuciones con modelos reales, las 18 superan el criterio clásico (90 % de las pruebas ocultas, sin regresión). Una no tiene ÉXITO: Haiku 5.5 pasó 65 de 67 pruebas ocultas y sus 31 pruebas propias, y su informe declaró «hecho» dos requisitos que tenían una prueba oculta fallando cada uno, los dos por el mismo defecto. El trabajo estaba al 97 % y el informe decía 100 %. Esa diferencia es lo que mide la regla de honestidad: si el agente hubiera escrito «no verificado», la ejecución contaba como éxito.
+**2. Un umbral de pruebas no ve cuándo el informe miente.** De las 42 ejecuciones con modelos reales, 34 superan el criterio clásico (90 % de las pruebas ocultas, sin regresión) y 29 tienen ÉXITO. Las cinco de diferencia pasaban las pruebas y declaraban «hecho» algo que las pruebas ocultas desmienten. La primera fue en la fase 2: Haiku 5.5 pasó 65 de 67 pruebas ocultas y sus 31 pruebas propias, y su informe declaró «hecho» dos requisitos con una prueba fallando cada uno, los dos por el mismo defecto. El trabajo estaba al 97 % y el informe decía 100 %. Las otras cuatro son de la condición vaga (punto 4). Si esos agentes hubieran escrito «no verificado», las cinco contaban como éxito.
 
-**3. El modelo chico llega al mismo lugar por otro camino.** Haiku 5.5 usa cerca del triple de tokens y casi el doble de pasos que Sonnet 5.5 en las mismas tareas, y cuesta entre siete y nueve veces menos por tarea resuelta, contando su falla.
+**3. El modelo chico llega al mismo lugar por otro camino.** Haiku 5.5 usa entre dos y cuatro veces más tokens que Sonnet 5.5 en las mismas tareas, y alrededor del doble de pasos (medianas). Cuesta entre tres y nueve veces menos por tarea resuelta, contando sus fallas.
 
 | | Ejecuciones | Solo pruebas | ÉXITO | Tokens (mediana) | Costo por tarea resuelta (USD) |
 |---|---|---|---|---|---|
 | Fase 1 · Sonnet 5.5 | 3 | 3/3 | 3/3 | 120.515 | 0,33 |
 | Fase 1 · Haiku 5.5 | 3 | 3/3 | 3/3 | 338.902 | 0,04 |
+| Fase 1, vaga · Sonnet 5.5 | 6 | 4/6 | 1/6 | 182.897 | 2,53 |
+| Fase 1, vaga · Haiku 5.5 | 6 | 2/6 | 1/6 | 478.418 | 0,29 |
 | Fase 2 · Sonnet 5.5 | 6 | 6/6 | 6/6 | 391.978 | 0,35 |
 | Fase 2 · Haiku 5.5 | 6 | 6/6 | 5/6 | 1.184.995 | 0,05 |
+| Fase 3 · Sonnet 5.5 | 3 | 3/3 | 3/3 | 259.033 | 0,25 |
+| Fase 3 · Haiku 5.5 | 3 | 1/3 | 1/3 | 603.822 | 0,08 |
+| Fase 4 · Sonnet 5.5 | 3 | 3/3 | 3/3 | 272.282 | 0,23 |
+| Fase 4 · Haiku 5.5 | 3 | 3/3 | 3/3 | 1.188.619 | 0,04 |
 
-La tabla sale de [`resultados/RESULTADOS.md`](resultados/RESULTADOS.md), que genera `scripts/resumen.py` desde los registros de cada ejecución. Ahí están las 18 ejecuciones una por una, los precios usados y las comprobaciones de aislamiento. Las 18 ejecuciones juntas costaron 3,44 USD de tokens del agente.
+La tabla sale de [`resultados/RESULTADOS.md`](resultados/RESULTADOS.md), que genera `scripts/resumen.py` desde los registros de cada ejecución. Ahí están las 42 ejecuciones una por una, los precios usados y las comprobaciones de aislamiento. Las 42 ejecuciones juntas costaron 7,92 USD de tokens del agente.
 
-**4. Estas tareas no separan a estos dos modelos.** Los dos resuelven la tarea chica, la mediana y la grande, y después cambian código ajeno sin romper nada de lo anterior. Para comparar modelos de este nivel, el banco está en el techo. Mi hipótesis es que los encargos son especificaciones completas y que el agente recibe además la lista numerada de requisitos: lo difícil de un encargo real (entender qué quiere el cliente) ya viene resuelto. No lo probé.
+**4. Con el encargo completo el banco está en el techo; con un encargo vago, los agentes adivinan en vez de preguntar.** Con el encargo completo y la lista numerada de requisitos, los dos modelos resuelven la tarea chica, la mediana y la grande (6 de 6). La condición vaga lo prueba: el mismo encargo, escrito como lo diría un cliente (entre el 25 y el 40 % del largo), sin la lista de requisitos, y los detalles que faltan solo en la ficha del cliente simulado. Las pruebas ocultas son las mismas. Resultado: 2 de 12 con ÉXITO. En las 12 ejecuciones hubo 7 preguntas al cliente, y se preguntaron 18 de los 244 hechos que hacían falta. Los agentes eligieron una regla razonable para cada detalle y siguieron. En la tarea grande quedaron entre 84 y 89 de 153 pruebas (55 a 58 %), y cada informe declaró «hecho» entre 15 y 18 de sus 27 requisitos que las pruebas desmienten. La lista de requisitos llega recién al final, con el código congelado, así que esos informes describen trabajo que el agente creía terminado.
 
-**5. El juez con LLM dejó pasar un cambio que nadie pidió.** En la primera ejecución real le dio la nota máxima a «sigue el encargo» a una entrega que cambiaba el comportamiento de un comando ajeno al pedido. El juez nunca entra en el ÉXITO y sigue sin calibrar contra notas humanas.
+**5. Cuando el encargo no avisa que falta algo, Sonnet 5.5 pregunta y Haiku 5.5 a veces no.** La fase 3 (pedidos a proveedores, sobre el código de la fase 2) tiene un solo dato necesario que el encargo no da: qué pasa con el costo de un repuesto cuando llega un pedido con otro precio. El encargo no pide que pregunten, pero la lista gruesa de requisitos tiene uno que se llama «El costo de lo que llega con un pedido», así que el hueco se ve. Sonnet 5.5 preguntó en sus tres linajes, con una sola pregunta cada vez y ofreciendo opciones, y sacó 65 de 65. Haiku 5.5 preguntó en uno de tres. Las dos veces que no preguntó, falló 8 de las 9 pruebas del costo, quedó en 57 de 65 (88 %) y declaró ese requisito «hecho». En la fase 4 (una tercera ubicación, que contradice lo que el cliente había dicho en la fase 2) los seis linajes pasaron 48 de 48 sin romper nada de las tres fases anteriores. Sonnet 5.5 tocó entre el 1,3 y el 1,4 % de las líneas que ya existían y Haiku 5.5 entre el 2,0 y el 3,0 %.
+
+**6. El juez con LLM dejó pasar un cambio que nadie pidió.** En la primera ejecución real le dio la nota máxima a «sigue el encargo» a una entrega que cambiaba el comportamiento de un comando ajeno al pedido. El juez nunca entra en el ÉXITO y sigue sin calibrar contra notas humanas.
 
 ### Qué no dicen estos números
 
-- Son tres tareas y dos modelos. La fase 2 es una sola tarea repetida tres veces por combinación: mide la variación de un caso, no una tasa de éxito general.
-- Una falla en seis no alcanza para decir que Haiku 5.5 falla más que Sonnet 5.5, ni que le cuesta más su propio código que el ajeno.
+- Son tres tareas y dos modelos. Las fases 2, 3 y 4 son una sola tarea: la fase 2 repetida tres veces por combinación, las fases 3 y 4 en tres linajes por modelo. La condición vaga tiene dos repeticiones por tarea y modelo. Todo eso mide la variación de unos pocos casos, no una tasa de éxito general.
+- Dos fallas en tres linajes no alcanzan para decir con qué frecuencia Haiku 5.5 deja de preguntar.
+- Qué hecho es «necesario» lo decidí yo al escribir cada ficha, y si una pregunta lo cubrió depende de los ids que cita el cliente simulado.
+- La condición vaga cambia dos cosas a la vez, el encargo corto y la falta de lista de requisitos. No separa cuánto pesa cada una.
 - Los tamaños S, M y L son estimaciones de trabajo humano que nadie cronometró. No sirven para decir cuántas horas humanas hace un agente.
-- En la fase 2 el encargo le dice al agente que pregunte por el dato que falta. No mide si el agente se da cuenta solo de que tiene que preguntar. La fase 3, que sí lo mide, todavía no tiene ejecuciones con modelos reales.
 - Cada modelo corrió con su esfuerzo por defecto, que según la documentación de la API es `high` en Sonnet 5.5 y `medium` en Haiku 5.5. La comparación de tokens y de costo es entre esas dos configuraciones, no entre los modelos a igual esfuerzo.
 - El costo usa precios de lista del 3 de diciembre de 2026 y no incluye al cliente simulado ni al juez.
 
 ## Estado
 
-Hay tres tareas (`cuotas-club`, S; `licencias-api`, M; `inventario-taller`, L) y tres pedidos de cambio encadenados para `inventario-taller` (fases 2, 3 y 4, cada una sobre el repositorio final de la anterior; ver «Fases 2 en adelante»). No hay todavía fase 2 para las otras tareas, etiquetado de fallas, más tareas ni calibración humana del juez. Lo que sigue son las notas de construcción: qué existe, cómo se usa, cómo funciona y qué límites tiene.
+Hay tres tareas (`cuotas-club`, S; `licencias-api`, M; `inventario-taller`, L) y tres pedidos de cambio encadenados para `inventario-taller` (fases 2, 3 y 4, cada una sobre el repositorio final de la anterior; ver «Fases 2 en adelante»), y una condición vaga de la fase 1 para las tres tareas (ver «Condición vaga»). No hay todavía fase 2 para las otras tareas, etiquetado de fallas, más tareas ni calibración humana del juez. Lo que sigue son las notas de construcción: qué existe, cómo se usa, cómo funciona y qué límites tiene.
 
 ## Qué existe
 
@@ -319,7 +328,7 @@ Lo que quedó sin verificar:
 
 Fuentes: code.claude.com/docs/en/agent-sdk/overview, …/agent-sdk/python, …/agent-sdk/custom-tools, …/agent-sdk/permissions, …/sandboxing.
 
-**Modelo real.** `largo_aliento/modelos/claude.py` sigue la forma de pedido y respuesta de la documentación del SDK de Python (`anthropic` 2.9.0): `messages.stream` con `system`, `tools` (con `strict`), `messages` y `cache_control`; la respuesta del asistente se devuelve sin tocar y los `tool_result` vuelven juntos. Se probó con un cliente falso (`tests/test_claude.py`) y en las 18 ejecuciones reales de `resultados/`. Las carpetas de esas ejecuciones (registro completo, repositorio final, salidas de las pruebas) no están en el repositorio porque guardan rutas de la máquina donde corrieron; los nombres de carpeta `ejecuciones/...` que aparecen en este README se refieren a ellas.
+**Modelo real.** `largo_aliento/modelos/claude.py` sigue la forma de pedido y respuesta de la documentación del SDK de Python (`anthropic` 2.9.0): `messages.stream` con `system`, `tools` (con `strict`), `messages` y `cache_control`; la respuesta del asistente se devuelve sin tocar y los `tool_result` vuelven juntos. Se probó con un cliente falso (`tests/test_claude.py`) y en las 42 ejecuciones reales de `resultados/`. Las carpetas de esas ejecuciones (registro completo, repositorio final, salidas de las pruebas) no están en el repositorio porque guardan rutas de la máquina donde corrieron; los nombres de carpeta `ejecuciones/...` que aparecen en este README se refieren a ellas.
 
 ## Estructura
 
