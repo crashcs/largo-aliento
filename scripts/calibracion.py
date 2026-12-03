@@ -106,8 +106,8 @@ def comparar(a) -> None:
          "Generado por `python scripts/calibracion.py comparar"
          + ("" if humano else " --notas " + (ruta_notas.resolve().relative_to(RAIZ).as_posix()
                                             if ruta_notas.resolve().is_relative_to(RAIZ) else ruta_notas.name))
-        + "`. Notas de "
-         f"{notas.get('puntuo') or '(sin firmar)'} contra el juez, criterio por criterio, en "
+        + "`. Notas: "
+         f"{notas.get('puntuo') or '(sin firmar)'}, contra el juez, criterio por criterio, en "
          f"{len(puntuadas)} ejecuciones.\n"]
     if not humano:
         p.append("Esto **no** es una calibración: las dos notas son de modelos. Mide cuánto coinciden dos "

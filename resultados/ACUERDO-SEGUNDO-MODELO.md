@@ -1,6 +1,6 @@
 # Acuerdo del juez con un segundo modelo
 
-Generado por `python scripts/calibracion.py comparar --notas calibracion/notas-segundo-juez.json`. Notas de Opus 5.5, a ciegas (segundo modelo, no humano) contra el juez, criterio por criterio, en 6 ejecuciones.
+Generado por `python scripts/calibracion.py comparar --notas calibracion/notas-segundo-juez.json`. Notas: Opus 5.5, a ciegas (segundo modelo, no humano), contra el juez, criterio por criterio, en 6 ejecuciones.
 
 Esto **no** es una calibración: las dos notas son de modelos. Mide cuánto coinciden dos lectores automáticos del mismo material, no si el juez acierta.
 

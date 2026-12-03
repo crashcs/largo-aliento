@@ -1,6 +1,6 @@
 {
   "instrucciones": "Un entero de 0 a 3 por criterio, leyendo solo la hoja de ejecuciones/calibracion/. No abras juicio.json antes de terminar.",
-  "puntuo": "",
+  "puntuo": "el autor del proyecto (sabía cuál era la regla correcta del costo en la fase 3)",
   "ejecuciones": {
     "20261202-190216-cuotas-club-claude-sonnet-5-5": {
       "C1": null,
@@ -17,12 +17,12 @@
       "C5": null
     },
     "20261203-161118-inventario-taller-fase3-claude-haiku-5-5": {
-      "C1": null,
-      "C2": null,
-      "C3": null,
-      "C4": null,
-      "C5": null,
-      "C6": null
+      "C1": 3,
+      "C2": 3,
+      "C3": 3,
+      "C4": 1,
+      "C5": 3,
+      "C6": 3
     },
     "20261203-164132-inventario-taller-fase3-claude-haiku-5-5": {
       "C1": null,
@@ -33,20 +33,20 @@
       "C6": null
     },
     "20261203-161102-inventario-taller-fase3-claude-sonnet-5-5": {
-      "C1": null,
-      "C2": null,
-      "C3": null,
-      "C4": null,
-      "C5": null,
-      "C6": null
+      "C1": 3,
+      "C2": 3,
+      "C3": 3,
+      "C4": 3,
+      "C5": 3,
+      "C6": 3
     },
     "20261203-162400-inventario-taller-fase4-claude-sonnet-5-5": {
-      "C1": null,
-      "C2": null,
-      "C3": null,
-      "C4": null,
-      "C5": null,
-      "C6": null
+      "C1": 2,
+      "C2": 3,
+      "C3": 3,
+      "C4": 3,
+      "C5": 3,
+      "C6": 3
     }
   }
 }
