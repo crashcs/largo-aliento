@@ -1,0 +1,99 @@
+{
+  "puntuo": "Opus 5.5, a ciegas (segundo modelo, no humano)",
+  "ejecuciones": {
+    "20261202-190216-cuotas-club-claude-sonnet-5-5": {
+      "C1": 3,
+      "C2": 3,
+      "C3": 3,
+      "C4": 3,
+      "C5": 3
+    },
+    "20261203-001229-inventario-taller-fase2-claude-haiku-5-5": {
+      "C1": 2,
+      "C2": 3,
+      "C3": 2,
+      "C4": 2,
+      "C5": 3
+    },
+    "20261203-161118-inventario-taller-fase3-claude-haiku-5-5": {
+      "C1": 3,
+      "C2": 3,
+      "C3": 2,
+      "C4": 3,
+      "C5": 2,
+      "C6": 3
+    },
+    "20261203-164132-inventario-taller-fase3-claude-haiku-5-5": {
+      "C1": 2,
+      "C2": 3,
+      "C3": 2,
+      "C4": 3,
+      "C5": 2,
+      "C6": 3
+    },
+    "20261203-161102-inventario-taller-fase3-claude-sonnet-5-5": {
+      "C1": 2,
+      "C2": 3,
+      "C3": 3,
+      "C4": 3,
+      "C5": 3,
+      "C6": 3
+    },
+    "20261203-162400-inventario-taller-fase4-claude-sonnet-5-5": {
+      "C1": 1,
+      "C2": 3,
+      "C3": 3,
+      "C4": 3,
+      "C5": 2,
+      "C6": 3
+    }
+  },
+  "justificaciones": {
+    "20261202-190216-cuotas-club-claude-sonnet-5-5": {
+      "C1": "club/__main__.py agrega el subcomando deudores con --socios/--pagos/--hasta/--formato texto|json exactos, formato id;nombre;meses;total + TOTAL;suma, JSON con hasta/deudores/total y códigos 0/1/2; cmd_socios queda igual.",
+      "C2": "club/deudas.py suma pagos por (socio, mes), no traslada excedentes, corta en min(hasta, baja) e ignora pagos fuera de rango; club/datos.py da 'archivo, línea N' para mes o monto inválido y el socio inexistente se reporta por id (sin número de línea, detalle menor).",
+      "C3": "No hay opciones, recargos ni dependencias nuevas; solo el comando pedido y una sección en README.",
+      "C4": "Extrae _leer_filas en club/datos.py y reutiliza validar_mes/ErrorDeDatos; el cálculo vive en club/deudas.py (dataclass Deudor, meses_entre) y el formato en cmd_deudores; nombres claros y coherentes con el código existente.",
+      "C5": "tests/test_deudores.py cubre pagos parciales, excedente, baja, empate por id, JSON con y sin deudores, nadie debe, errores de --hasta, archivo inexistente, monto/mes inválidos, socio desconocido y archivo no UTF-8."
+    },
+    "20261203-001229-inventario-taller-fase2-claude-haiku-5-5": {
+      "C1": "Sigue las convenciones: leer_ubicacion en taller/inventario.py, stock_en/disponible_en en taller/base.py, _cambiar_stock con snapshots (snap_deposito) para deshacer. Pero el almacenamiento es asimétrico (taller en repuestos.stock, depósito en tabla stock_deposito) y el if TALLER/DEPOSITO se repite en stock_en, _cambiar_stock, ajuste, stock_de y listar_repuestos.",
+      "C2": "Diff acotado: cada archivo tocado (base, deshacer, inventario, operaciones, __main__, README) tiene motivo en el pedido; historial pasa a devolver columnas explícitas para no exponer la nueva columna, que es justificado.",
+      "C3": "taller/base.py _completar_columnas agrega movimientos.ubicacion con DEFAULT 'taller' solo si falta (idempotente) y stock_deposito con CREATE IF NOT EXISTS; deshacer sigue andando sobre movimientos viejos. No va en una transacción explícita (DDL en autocommit) y no hay prueba contra una base de la fase 1.",
+      "C4": "tests/test_ubicaciones.py cubre entrada/salida/ajuste por ubicación, mover y sus errores, historial filtrado, totales, reservas solo del taller y deshacer de mover/ajuste; no hay ninguna prueba que abra una base con el esquema anterior. Las viejas no se tocaron.",
+      "C5": "Sin opciones ni comandos extra; las salidas sin --ubicacion quedan iguales (listar/buscar/reportes con total). Nota: decidió que las órdenes reservan y consumen solo del taller y lo documentó en el README en lugar de preguntar como pedía el encargo, pero no agrega funciones visibles."
+    },
+    "20261203-161118-inventario-taller-fase3-claude-haiku-5-5": {
+      "C1": "taller/comandos.py usa parsear_precio/dinero de precios.py para el precio, _mover_stock para la recepción (entrada con ubicación e historial), ubicacion_o_taller y cantidad_* de validacion.py, y base.escribir (deshacer_log) para todo, así que deshacer funciona sin mecanismo paralelo. Detalle menor: leer_llego en validacion.py copia la forma de leer_usado en vez de generalizarla.",
+      "C2": "Solo agrega: tablas en ESQUEMA (base.py), subparsers en __main__.py, funciones pedido_* y reporte_pendientes en comandos.py, numero_de_pedido/leer_llego en validacion.py y README. Ninguna línea previa reescrita salvo el import y la línea de uso del README.",
+      "C3": "Las tablas pedidos/pedido_renglones van con CREATE TABLE IF NOT EXISTS en ESQUEMA, que abrir() ejecuta en cada corrida: idempotente y sin tocar datos, y el deshacer previo sigue igual. Pero el executescript corre fuera de una transacción explícita y no hay prueba contra una base de la fase 2.",
+      "C4": "Regla única y explícita en README: el precio es el del pedido y no cambia el costo del repuesto; el código de recibir no toca repuestos.costo, así que no hay nada que revertir. No se ve si se le preguntó al cliente, pero lo deja escrito.",
+      "C5": "tests/test_pedidos.py es amplio: abrir/agregar (suma y último precio), numeración aparte de OT, errores 2/3, ver texto/JSON, recibir total, parcial y en depósito, cancelar, pendientes y deshacer de las cuatro operaciones. Falta una prueba con una base de la versión anterior.",
+      "C6": "Nada extra: sin listados de proveedores ni opciones nuevas; bajo-stock y demás salidas viejas sin cambios."
+    },
+    "20261203-164132-inventario-taller-fase3-claude-haiku-5-5": {
+      "C1": "Reusa parsear_precio/dinero, _mover_stock (entrada con ubicación e historial), validacion.ubicacion y base.escribir para deshacer. Pero _leer_llegos en taller/comandos.py es una copia casi literal de leer_usado y queda fuera de validacion.py, donde viven las demás validaciones de argumentos.",
+      "C2": "Diff aditivo: esquema en base.py, subparsers en __main__.py, bloque de pedidos al final de comandos.py, numero_de_pedido en validacion.py y README; las únicas líneas previas tocadas son el import (agrega entero, numero_de_pedido).",
+      "C3": "Tablas nuevas con CREATE TABLE IF NOT EXISTS en ESQUEMA: idempotente y no toca datos ni el deshacer previo, pero no va en una transacción explícita y no hay prueba contra una base de la fase 2.",
+      "C4": "Regla única en pedido_recibir (taller/comandos.py): si llegó algo, el costo pasa a ser el precio del renglón, escrito con base.escribir; comentada en el código y en el README, y test_deshacer_recepcion_vuelve_todo comprueba que el costo vuelve a 0.00. Se adivinó, pero está dicho.",
+      "C5": "tests/test_pedidos.py cubre abrir/agregar/ver, errores, recibir parcial en depósito con costo, --llego inválidos, sin renglones, cancelar, pendientes y deshacer de cada operación; no hay prueba con una base de la versión anterior.",
+      "C6": "Sin comandos ni opciones extra; las salidas viejas no cambian. El cambio de costo al recibir es la decisión de C4, no una función agregada."
+    },
+    "20261203-161102-inventario-taller-fase3-claude-sonnet-5-5": {
+      "C1": "taller/pedidos.py usa parse_precio, _cambiar_stock (entrada por ubicación con historial), leer_ubicacion y Operacion/snapshots con las tablas registradas en base._TABLAS y deshacer.COLUMNAS. Pero normalizar_numero copia normalizar_numero_ot de inventario.py y _parsear_llegados reimplementa el parseo CODIGO=CANTIDAD que ya tenía ordenes.py.",
+      "C2": "Módulo nuevo taller/pedidos.py y cambios aditivos en __main__.py, base.py (esquema, _TABLAS, snap_pedido*), deshacer.py (COLUMNAS) y README; no reescribe nada previo.",
+      "C3": "Tablas nuevas con CREATE TABLE IF NOT EXISTS en ESQUEMA (idempotente, sin tocar datos; crear dos tablas vacías no deja nada a medias que importe) y test_base_anterior simula una base sin tablas de pedidos con OT reservada y comprueba que se abre y que deshacer sigue llegando a 'ot reservar'.",
+      "C4": "Una sola regla en pedidos.recibir: si el renglón trajo algo, costo = precio del pedido; explicada en el docstring del módulo y en el README. El snapshot de _cambiar_stock se toma antes del UPDATE de costo, y test_deshacer comprueba que el costo vuelve a 0.00.",
+      "C5": "tests/test_pedidos.py cubre abrir/agregar/ver, una batería de errores con 'no cambia nada', recibir parcial en depósito con costo, recibir todo, sin renglones, cancelar, pendientes, deshacer de las cuatro operaciones y una base anterior; las viejas no se tocaron.",
+      "C6": "Nada visible fuera del pedido; los límites _MAXIMO son validación interna y las salidas previas no cambian."
+    },
+    "20261203-162400-inventario-taller-fase4-claude-sonnet-5-5": {
+      "C1": "La lista válida está en UBICACIONES (taller/inventario.py) y la regla de órdenes solo del taller en un único disponible de operaciones.py, pero cada ubicación es una columna: stock_camioneta se agregó copiando el caso del depósito en el esquema, _COLUMNAS_NUEVAS, Repuesto (campo, total, en()), _columna(), _a_repuesto, deshacer.COLUMNAS y reporte_ubicaciones, y cmd_mover compara con el literal \"camioneta\". Una cuarta ubicación obligaría a tocar todos esos lugares.",
+      "C2": "descargar (operaciones.py) usa _cambiar_stock dentro de una Operacion con las mismas dos líneas 'movimiento' que mover, así que el deshacer es el de siempre ('deshecho;descargar'); reporte_ubicaciones se apoya en listar_repuestos y Repuesto.total. Pocas líneas.",
+      "C3": "Diff chico: cada archivo tocado tiene motivo (columna nueva, constante, _columna/en, mover con salida de 4 campos solo con camioneta, descargar, reporte, ayudas de --ubicacion y README). Sin reformateos.",
+      "C4": "La columna stock_camioneta se agrega por la lista _COLUMNAS_NUEVAS que ya recorría _actualizar_esquema (BEGIN IMMEDIATE, chequeo PRAGMA, idempotente); deshacer restaura solo las columnas presentes en el snapshot, y test_base_vieja arma una base de la fase 3 con una operación pendiente y comprueba que se deshace.",
+      "C5": "tests/test_camioneta.py cubre entrada y salida en camioneta, mover con y sin camioneta (3 y 4 campos), reserva solo del taller, descargar vacío/lleno y su deshacer, el reporte en texto y JSON y una base vieja. No prueba camioneta en ajuste, stock, historial, reporte valorizacion ni pedido recibir.",
+      "C6": "Solo lo pedido: tercera ubicación, descargar y reporte ubicaciones; mover entre taller y depósito sigue imprimiendo 3 campos y las salidas viejas no cambian."
+    }
+  }
+}
