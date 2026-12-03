@@ -484,6 +484,9 @@ def main():
         json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     (a.salida / "RESULTADOS.md").write_text(a_markdown(datos), encoding="utf-8", newline="\n")
     t = datos["agregados"]["todo"]
+    if not t:
+        print("ninguna ejecución con un modelo real")
+        return
     print(f"{t['ejecuciones']} ejecuciones, ÉXITO {t['exito']}, solo pruebas {t['exito_solo_pruebas']}, "
           f"costo total USD {t['costo_usd_total']}")
 
