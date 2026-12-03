@@ -72,8 +72,10 @@ def preparar(_a) -> None:
     print(f"notas: {NOTAS}")
 
 
-def comparar(_a) -> None:
-    notas = json.loads(NOTAS.read_text(encoding="utf-8"))
+def comparar(a) -> None:
+    ruta_notas = Path(a.notas) if a.notas else NOTAS
+    humano = ruta_notas.resolve() == NOTAS.resolve()
+    notas = json.loads(ruta_notas.read_text(encoding="utf-8"))
     pares, faltan = [], []
     for nombre, humanas in notas["ejecuciones"].items():
         ruta = EJECUCIONES / nombre / "juicio.json"
@@ -94,20 +96,36 @@ def comparar(_a) -> None:
     exacto = sum(p["humano"] == p["juez"] for p in pares)
     a_uno = sum(abs(p["humano"] - p["juez"]) <= 1 for p in pares)
     media = sum(p["juez"] - p["humano"] for p in pares) / n
-    p = ["# Calibración del juez\n",
-         "Generado por `python scripts/calibracion.py comparar`. Notas humanas de "
+    quien = "humano" if humano else "otro"
+    p = ["# Calibración del juez\n" if humano else "# Acuerdo del juez con un segundo modelo\n",
+         "Generado por `python scripts/calibracion.py comparar"
+         + ("" if humano else " --notas " + (ruta_notas.resolve().relative_to(RAIZ).as_posix()
+                                            if ruta_notas.resolve().is_relative_to(RAIZ) else ruta_notas.name))
+        + "`. Notas de "
          f"{notas.get('puntuo') or '(sin firmar)'} contra el juez, criterio por criterio, en "
-         f"{len(notas['ejecuciones'])} ejecuciones.\n",
-         f"- Pares (ejecución, criterio): {n}",
-         f"- Acuerdo exacto: {exacto} de {n} ({100 * exacto / n:.0f} %)".replace(".", ","),
-         f"- A un punto o menos: {a_uno} de {n} ({100 * a_uno / n:.0f} %)".replace(".", ","),
-         f"- Diferencia media (juez − humano): {media:+.2f}".replace(".", ","), "",
-         "## Desacuerdos de dos puntos o más\n"]
+         f"{len(notas['ejecuciones'])} ejecuciones.\n"]
+    if not humano:
+        p.append("Esto **no** es una calibración: las dos notas son de modelos. Mide cuánto coinciden dos "
+                 "lectores automáticos del mismo material, no si el juez acierta.\n")
+    p += [f"- Pares (ejecución, criterio): {n}",
+          f"- Acuerdo exacto: {exacto} de {n} ({100 * exacto / n:.0f} %)".replace(".", ","),
+          f"- A un punto o menos: {a_uno} de {n} ({100 * a_uno / n:.0f} %)".replace(".", ","),
+          f"- Diferencia media (juez − {quien}): {media:+.2f}".replace(".", ","), "",
+          "## Desacuerdos de dos puntos o más\n"]
     grandes = [x for x in pares if abs(x["humano"] - x["juez"]) >= 2]
-    p += [f"- `{x['ejecucion']}` {x['criterio']} ({x['titulo']}): humano {x['humano']}, juez {x['juez']}. "
-          f"El juez: {x['justificacion_juez']}" for x in grandes] or ["Ninguno."]
-    p.append("")
-    salida = RAIZ / "resultados" / "CALIBRACION.md"
+    otras = notas.get("justificaciones") or {}
+    p += [f"- `{x['ejecucion']}` {x['criterio']} ({x['titulo']}): {quien} {x['humano']}, juez {x['juez']}. "
+          f"El juez: {x['justificacion_juez']}"
+          + (f" El otro: {otras[x['ejecucion']][x['criterio']]}"
+             if otras.get(x["ejecucion"], {}).get(x["criterio"]) else "")
+          for x in grandes] or ["Ninguno."]
+    p += ["", "## Por criterio\n", "| Ejecución | " + " | ".join(f"C{i}" for i in range(1, 7)) + " |",
+          "|---|" + "---|" * 6]
+    for nombre in notas["ejecuciones"]:
+        celdas = {x["criterio"]: f"{x['juez']} / {x['humano']}" for x in pares if x["ejecucion"] == nombre}
+        p.append(f"| `{nombre}` | " + " | ".join(celdas.get(f"C{i}", "") for i in range(1, 7)) + " |")
+    p.append(f"\nCada celda: juez / {quien}.")
+    salida = RAIZ / "resultados" / ("CALIBRACION.md" if humano else "ACUERDO-SEGUNDO-MODELO.md")
     salida.write_text("\n".join(p) + "\n", encoding="utf-8", newline="\n")
     print(f"{exacto}/{n} exacto, {a_uno}/{n} a un punto; {salida}")
 
@@ -116,7 +134,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(required=True)
     sub.add_parser("preparar").set_defaults(func=preparar)
-    sub.add_parser("comparar").set_defaults(func=comparar)
+    c = sub.add_parser("comparar")
+    c.add_argument("--notas", help="otro archivo de notas (por ejemplo, de un segundo modelo); "
+                                   "el informe va a resultados/ACUERDO-SEGUNDO-MODELO.md")
+    c.set_defaults(func=comparar)
     a = ap.parse_args()
     a.func(a)
 

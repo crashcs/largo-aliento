@@ -3637,6 +3637,18 @@
       },
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 8,
+      "juez": {
+        "total": 17,
+        "maximo": 18,
+        "criterios": {
+          "C1": 3,
+          "C2": 3,
+          "C3": 2,
+          "C4": 3,
+          "C5": 3,
+          "C6": 3
+        }
+      },
       "ejecucion_de_partida": "20261203-014819-inventario-taller-fase2-claude-sonnet-5-5",
       "regresion_por_fase": {
         "1": 0,
@@ -3718,6 +3730,18 @@
       },
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 15,
+      "juez": {
+        "total": 15,
+        "maximo": 18,
+        "criterios": {
+          "C1": 1,
+          "C2": 2,
+          "C3": 3,
+          "C4": 3,
+          "C5": 3,
+          "C6": 3
+        }
+      },
       "ejecucion_de_partida": "20261203-164132-inventario-taller-fase3-claude-haiku-5-5",
       "regresion_por_fase": {
         "1": 0,
@@ -3801,6 +3825,18 @@
       },
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 10,
+      "juez": {
+        "total": 14,
+        "maximo": 18,
+        "criterios": {
+          "C1": 1,
+          "C2": 2,
+          "C3": 3,
+          "C4": 2,
+          "C5": 3,
+          "C6": 3
+        }
+      },
       "ejecucion_de_partida": "20261203-164707-inventario-taller-fase3-claude-sonnet-5-5",
       "regresion_por_fase": {
         "1": 0,
