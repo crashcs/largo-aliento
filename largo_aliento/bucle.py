@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 
 from .herramientas import DEFINICIONES, Ejecutor, Llamada, Resultado
-from .modelos.base import PARADAS_TERMINALES, Modelo, tokens_del_turno
+from .modelos.base import MAX_CORTES_SEGUIDOS, PARADAS_TERMINALES, Modelo, tokens_del_turno
 from .registro import Registro
 
 
@@ -41,6 +41,7 @@ def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: 
                     sistema=sistema, instruccion=instruccion)
     modelo.iniciar(sistema, instruccion, DEFINICIONES)
     resultados = None
+    cortes_seguidos = 0
 
     while True:
         if reloj() - inicio >= limites.max_segundos:
@@ -65,6 +66,15 @@ def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: 
             return resumen(False, "limite_tokens")
         if turno.stop_reason in PARADAS_TERMINALES:
             return resumen(False, f"stop_reason_{turno.stop_reason}")
+        if turno.stop_reason == "max_tokens":
+            cortes_seguidos += 1
+            registro.evento("respuesta_cortada", paso=pasos, seguidas=cortes_seguidos)
+            if cortes_seguidos >= MAX_CORTES_SEGUIDOS:
+                return resumen(False, "stop_reason_max_tokens")
+            modelo.descartar_turno_cortado()
+            resultados = None
+            continue
+        cortes_seguidos = 0
         if not turno.llamadas:
             return resumen(True, "fin_del_agente")
 

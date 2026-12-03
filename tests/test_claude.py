@@ -30,6 +30,21 @@ class ClienteFalso:
         self.pedidos.append({**kw, "messages": list(kw["messages"])})
         return self.respuestas.pop(0)
 
+    def stream(self, **kw):
+        final = self.create(**kw)
+
+        class _Stream:
+            def __enter__(self_s):
+                return self_s
+
+            def __exit__(self_s, *a):
+                return False
+
+            def get_final_message(self_s):
+                return final
+
+        return _Stream()
+
 
 class AdaptadorClaude(unittest.TestCase):
     def test_pedido_y_respuesta(self):
@@ -83,6 +98,28 @@ class LeerClave(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             leer_clave({}, Path("no-existe"))
 
+
+
+class TurnoCortado(unittest.TestCase):
+    def test_descarta_el_turno_cortado_y_avisa(self):
+        from largo_aliento.modelos.base import AVISO_CORTE
+        uso = {"input_tokens": 1, "output_tokens": 1, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+        trunca = Bloque(type="tool_use", id="toolu_x", name="write_file", input={})
+        cliente = ClienteFalso([respuesta([trunca], "max_tokens", uso), respuesta([trunca], "max_tokens", uso),
+                                respuesta([Bloque(type="text", text="ok")], "end_turn", uso)])
+        m = ModeloClaude(cliente=cliente)
+        m.iniciar("sistema", "encargo", DEFINICIONES)
+        self.assertEqual(m.paso(None).stop_reason, "max_tokens")
+        m.descartar_turno_cortado()
+        m.paso(None)
+        m.descartar_turno_cortado()
+        m.paso(None)
+        ultimo = cliente.pedidos[-1]["messages"]
+        # Un solo mensaje del usuario, sin el turno truncado y con un único aviso.
+        self.assertEqual([x["role"] for x in ultimo], ["user"])
+        textos = [b["text"] for b in ultimo[0]["content"]]
+        self.assertEqual(textos, ["encargo", AVISO_CORTE])
+        self.assertEqual(cliente.pedidos[0]["max_tokens"], 32000)
 
 if __name__ == "__main__":
     unittest.main()

@@ -52,6 +52,9 @@ class ModeloGuion:
     def iniciar(self, sistema, instruccion, herramientas):
         self.i = 0
 
+    def descartar_turno_cortado(self):
+        self.cortes = getattr(self, "cortes", 0) + 1
+
     def paso(self, resultados):
         if resultados:
             self.resultados_recibidos.append(resultados)

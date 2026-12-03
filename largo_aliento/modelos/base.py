@@ -5,9 +5,19 @@ from typing import Protocol
 
 from ..herramientas import Llamada, Resultado
 
-# Motivos de parada que cortan la ejecución sin ejecutar herramientas:
-# con max_tokens la última llamada puede venir truncada; refusal es un rechazo.
-PARADAS_TERMINALES = {"max_tokens", "refusal"}
+# Motivos de parada que cortan la ejecución sin ejecutar herramientas.
+PARADAS_TERMINALES = {"refusal"}
+
+# Con max_tokens la respuesta se cortó por el tope de salida de UN pedido y la última
+# llamada puede venir truncada: no se ejecuta nada de ese turno, se descarta y se le
+# avisa al modelo para que siga en pasos más chicos. Es un límite del arnés, no una
+# falla del agente; solo corta la ejecución si se repite sin avanzar.
+MAX_CORTES_SEGUIDOS = 3
+AVISO_CORTE = (
+    "[Aviso del arnés] Tu respuesta anterior superó el tope de salida de un solo mensaje y "
+    "se descartó entera: no se ejecutó ninguna herramienta de ese mensaje. Seguí desde donde "
+    "estabas en pasos más chicos: un archivo por llamada, y los archivos grandes en varias partes."
+)
 
 
 @dataclass
@@ -30,3 +40,5 @@ class Modelo(Protocol):
     def iniciar(self, sistema: str, instruccion: str, herramientas: list[dict]) -> None: ...
 
     def paso(self, resultados: list[Resultado] | None) -> Turno: ...
+
+    def descartar_turno_cortado(self) -> None: ...

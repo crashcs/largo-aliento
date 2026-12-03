@@ -154,6 +154,7 @@ Se reportan `preguntas`, `preguntas_innecesarias`, `preguntas_sin_dato`, `pregun
 - **Verificación de citas.** `cita_encontrada` solo comprueba que el texto citado aparece en el archivo, no que respalde la nota. Una evidencia de ausencia (por ejemplo, "no hay pruebas") se cita como `(resumen)` y sale como no encontrada.
 - **Tamaño.** El juez recorta archivos de más de 60.000 caracteres y la vista completa a 300.000 (lo marca en `recortado`). Alcanza para tareas S; para L hay que revisarlo.
 - **Tiempo con el modelo real.** El tope de tiempo se revisa entre pasos. Un pedido a la API tiene tope de 300 s y 2 reintentos, así que una ejecución puede pasarse del tope a lo sumo por eso.
+- **Respuestas cortadas por el tope de salida.** Cada pedido al modelo tiene un tope de salida de 32.000 tokens. Si una respuesta lo supera (`stop_reason: max_tokens`), el arnés la descarta entera, no ejecuta nada de ese turno y le avisa al modelo que siga en pasos más chicos. Solo corta la ejecución si pasa 3 veces seguidas. Los tokens del turno descartado cuentan igual. La primera corrida real de `inventario-taller` terminó en el paso 3 por esto, cuando el tope era 16.000 y cortaba la ejecución: esa corrida no es una medición válida del agente.
 
 ## Por verificar
 

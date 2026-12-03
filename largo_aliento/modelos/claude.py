@@ -25,7 +25,7 @@ from pathlib import Path
 
 from ..config import MODELO_CLAUDE, RAIZ
 from ..herramientas import Llamada
-from .base import Turno
+from .base import AVISO_CORTE, Turno
 
 
 def leer_clave(env=os.environ, archivo_env: Path = RAIZ / ".env") -> str:
@@ -58,7 +58,7 @@ def _a_dict(bloque):
 
 
 class ModeloClaude:
-    def __init__(self, modelo: str = MODELO_CLAUDE, cliente=None, max_tokens_respuesta: int = 16000):
+    def __init__(self, modelo: str = MODELO_CLAUDE, cliente=None, max_tokens_respuesta: int = 32000):
         self.nombre = modelo
         self.modelo = modelo
         self.max_tokens_respuesta = max_tokens_respuesta
@@ -81,14 +81,16 @@ class ModeloClaude:
                     for r in resultados
                 ],
             })
-        respuesta = self.cliente.messages.create(
+        # Con stream: el SDK lo exige para topes de salida grandes (igual que el juez).
+        with self.cliente.messages.stream(
             model=self.modelo,
             max_tokens=self.max_tokens_respuesta,
             system=self.sistema,
             tools=self.herramientas,
             messages=self.mensajes,
             cache_control={"type": "ephemeral"},
-        )
+        ) as s:
+            respuesta = s.get_final_message()
         self.mensajes.append({"role": "assistant", "content": respuesta.content})
 
         texto = "\n".join(b.text for b in respuesta.content if b.type == "text")
@@ -105,3 +107,15 @@ class ModeloClaude:
             uso=uso,
             crudo={"id": getattr(respuesta, "id", None), "content": [_a_dict(b) for b in respuesta.content]},
         )
+
+    def descartar_turno_cortado(self):
+        """Saca el turno que se cortó por max_tokens (puede traer una llamada truncada) y
+        deja un aviso al final del último mensaje del usuario."""
+        if self.mensajes and self.mensajes[-1]["role"] == "assistant":
+            self.mensajes.pop()
+        ultimo = self.mensajes[-1]
+        contenido = ultimo["content"]
+        if isinstance(contenido, str):
+            contenido = [{"type": "text", "text": contenido}]
+        ultimo["content"] = [b for b in contenido if b.get("text") != AVISO_CORTE] + [
+            {"type": "text", "text": AVISO_CORTE}]

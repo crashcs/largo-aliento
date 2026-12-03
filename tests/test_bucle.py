@@ -95,12 +95,26 @@ class Bucle(unittest.TestCase):
         # El timeout de cada comando es el menor entre timeout_bash y el tiempo restante.
         self.assertEqual([t for _, t in ej.llamadas], [60, 35, 10])
 
-    def test_max_tokens_no_ejecuta_la_llamada_truncada(self):
-        guion = [{"texto": "", "stop_reason": "max_tokens",
-                  "llamadas": [{"herramienta": "bash", "entrada": {"command": "rm -rf ."}}]}]
+    def test_max_tokens_no_ejecuta_la_llamada_truncada_y_sigue(self):
+        cortado = {"texto": "", "stop_reason": "max_tokens",
+                   "llamadas": [{"herramienta": "bash", "entrada": {"command": "rm -rf ."}}]}
+        guion = [cortado, cortado,
+                 {"texto": "", "llamadas": [{"herramienta": "bash", "entrada": {"command": "ls"}}]},
+                 cortado, cortado, {"texto": "listo"}]
         ej = EjecutorFalso()
-        r = self.correr(ModeloGuion(guion), ej)
-        self.assertEqual((r["terminada"], r["motivo"]), (False, "stop_reason_max_tokens"))
+        modelo = ModeloGuion(guion)
+        r = self.correr(modelo, ej)
+        # Los turnos cortados se descartan sin ejecutar nada; un turno bueno reinicia la cuenta.
+        self.assertEqual((r["terminada"], r["motivo"], r["pasos"]), (True, "fin_del_agente", 6))
+        self.assertEqual(len(ej.llamadas), 1)
+        self.assertEqual(modelo.cortes, 4)
+
+    def test_tres_cortes_seguidos_cortan_la_ejecucion(self):
+        cortado = {"texto": "", "stop_reason": "max_tokens",
+                   "llamadas": [{"herramienta": "bash", "entrada": {"command": "rm -rf ."}}]}
+        ej = EjecutorFalso()
+        r = self.correr(ModeloGuion([cortado] * 5), ej)
+        self.assertEqual((r["terminada"], r["motivo"], r["pasos"]), (False, "stop_reason_max_tokens", 3))
         self.assertEqual(ej.llamadas, [])
 
     def test_rechazo_no_termina(self):
