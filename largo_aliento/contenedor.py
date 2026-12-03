@@ -14,6 +14,7 @@ Reglas de aislamiento (spec, "Seguridad del arnés"):
 
 import shutil
 import subprocess
+import time
 import uuid
 from pathlib import Path
 
@@ -186,6 +187,117 @@ def argumentos_puntuacion(nombre: str, repo: Path, ocultas: Path, visibles: Path
         "-v", f"{Path(salida).resolve()}:/salida",
         IMAGEN, "bash", "-c", script_puntuacion(t or tiempos_puntuacion(0, 0)),
     ]
+
+
+# --- Fase 2 -------------------------------------------------------------------------
+# El contenedor de puntuación de una fase 2 monta además, en solo lectura, el repo de
+# la fase 1 del mismo linaje (/fase1) y las pruebas ocultas de la fase 1
+# (/pruebas-fase1). Corre tres suites: la de la fase 1 contra /fase1 (línea de base;
+# antes que nada, sin código nuevo de por medio), la de la fase 2 contra /repo (con
+# REPO_FASE1 para sembrar datos con el código viejo) y la de la fase 1 contra /repo
+# (regresión). El contenedor del agente nunca ve /fase1 ni ninguna prueba.
+SCRIPT_PUNTUACION_FASE2 = r"""
+cd /tmp
+timeout -k 5 60 python - <<'EOF' > /salida/compila.txt 2>&1
+import pathlib, sys
+errores = 0
+for p in sorted(pathlib.Path("/repo").rglob("*.py")):
+    try:
+        compile(p.read_bytes(), str(p), "exec")
+    except (SyntaxError, ValueError) as e:
+        errores += 1
+        print(f"{p}: {e}")
+pathlib.Path("/salida/compila.codigo").write_text(str(1 if errores else 0))
+EOF
+REPO_DIR=/fase1 timeout -k 5 __T_BASE__ python -m pytest -p no:cacheprovider -q --rootdir=/pruebas-fase1 /pruebas-fase1 --junitxml=/salida/base-fase1.xml > /salida/base-fase1.txt 2>&1
+REPO_DIR=/repo REPO_FASE1=/fase1 timeout -k 5 __T_OCULTAS__ python -m pytest -p no:cacheprovider -q --rootdir=/pruebas /pruebas --junitxml=/salida/ocultas.xml > /salida/ocultas.txt 2>&1
+REPO_DIR=/repo timeout -k 5 __T_REGRESION__ python -m pytest -p no:cacheprovider -q --rootdir=/pruebas-fase1 /pruebas-fase1 --junitxml=/salida/regresion-fase1.xml > /salida/regresion-fase1.txt 2>&1
+exit 0
+"""
+
+
+def tiempos_puntuacion_fase2(n_ocultas: int, n_fase1: int) -> dict:
+    """Como tiempos_puntuacion, con la suite de la fase 1 corrida dos veces (base y regresión)."""
+    ocultas = max(MINIMO_OCULTAS, SEGUNDOS_POR_PRUEBA * n_ocultas)
+    fase1 = max(MINIMO_OCULTAS, SEGUNDOS_POR_PRUEBA * n_fase1)
+    propias = max(MINIMO_PROPIAS, ocultas)
+    return {
+        "compila": T_COMPILA,
+        "ocultas": ocultas,
+        "base": fase1,
+        "regresion": fase1,
+        "propias": propias,
+        "docker_puntuacion": T_COMPILA + ocultas + 2 * fase1 + 4 * 5 + MARGEN_DOCKER,
+        "docker_propias": propias + 5 + MARGEN_DOCKER,
+    }
+
+
+def script_puntuacion_fase2(t: dict) -> str:
+    return (SCRIPT_PUNTUACION_FASE2.replace("__T_BASE__", str(t["base"]))
+            .replace("__T_OCULTAS__", str(t["ocultas"]))
+            .replace("__T_REGRESION__", str(t["regresion"])))
+
+
+def argumentos_puntuacion_fase2(nombre: str, repo: Path, repo_fase1: Path, ocultas: Path,
+                                ocultas_fase1: Path, salida: Path, t: dict | None = None) -> list[str]:
+    return [
+        "run", "--rm", "--name", nombre, *_BASE_PUNTUACION,
+        "-v", f"{Path(repo).resolve()}:/repo",
+        "-v", f"{Path(repo_fase1).resolve()}:/fase1:ro",
+        "-v", f"{Path(ocultas).resolve()}:/pruebas:ro",
+        "-v", f"{Path(ocultas_fase1).resolve()}:/pruebas-fase1:ro",
+        "-v", f"{Path(salida).resolve()}:/salida",
+        IMAGEN, "bash", "-c", script_puntuacion_fase2(t or tiempos_puntuacion_fase2(0, 0)),
+    ]
+
+
+def correr_pruebas_fase2(repo: Path, repo_fase1: Path, ocultas: Path, ocultas_fase1: Path, trabajo: Path,
+                         n_ocultas: int = 0, n_fase1: int = 0) -> dict:
+    """Como correr_pruebas, para una fase 2. Cada contenedor con sus copias:
+
+    trabajo/puntuacion/{repo,repo-fase1,pruebas-ocultas,pruebas-fase1,salida}
+    trabajo/propias/{repo,salida}
+    """
+    trabajo.mkdir(parents=True, exist_ok=True)
+    t = tiempos_puntuacion_fase2(n_ocultas, n_fase1)
+
+    dir_p = trabajo / "puntuacion"
+    dir_p.mkdir()
+    repo_p = copiar_repo(repo, dir_p / "repo")
+    fase1_p = copiar_repo(repo_fase1, dir_p / "repo-fase1")
+    ocultas_c = copiar_repo(ocultas, dir_p / "pruebas-ocultas")
+    fase1_c = copiar_repo(ocultas_fase1, dir_p / "pruebas-fase1")
+    salida_p = dir_p / "salida"
+    salida_p.mkdir()
+    inicio = time.monotonic()
+    _correr_contenedor(
+        argumentos_puntuacion_fase2(f"la-puntuar-{uuid.uuid4().hex[:10]}", repo_p, fase1_p, ocultas_c,
+                                    fase1_c, salida_p, t),
+        "puntuación (fase 2)", t["docker_puntuacion"],
+    )
+    segundos_puntuacion = round(time.monotonic() - inicio, 1)
+
+    dir_a = trabajo / "propias"
+    dir_a.mkdir()
+    repo_a = copiar_repo(repo, dir_a / "repo")
+    salida_a = dir_a / "salida"
+    salida_a.mkdir()
+    hay_propias = (repo_a / "tests").is_dir()
+    if hay_propias:
+        _correr_contenedor(argumentos_propias(f"la-propias-{uuid.uuid4().hex[:10]}", repo_a, salida_a, t),
+                           "pruebas propias", t["docker_propias"])
+
+    return {
+        "compila": _leer(salida_p, "compila.codigo") == "0",
+        "compila_salida": _leer(salida_p, "compila.txt"),
+        "ocultas_xml": _leer(salida_p, "ocultas.xml"),
+        "base_fase1_xml": _leer(salida_p, "base-fase1.xml"),
+        "regresion_fase1_xml": _leer(salida_p, "regresion-fase1.xml"),
+        "propias_xml": _leer(salida_a, "propias.xml"),
+        "hay_pruebas_propias": hay_propias,
+        "tiempos": t,
+        "segundos_contenedor_puntuacion": segundos_puntuacion,
+    }
 
 
 def _correr_contenedor(args: list[str], que: str, timeout: float) -> None:

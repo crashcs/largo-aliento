@@ -28,6 +28,21 @@ def leer_junit(texto: str | None) -> dict[str, bool]:
     return resultado
 
 
+def duracion_junit(texto: str | None) -> float | None:
+    """Segundos que tardó la suite según el JUnit XML (atributo `time` de los testsuite)."""
+    if not texto:
+        return None
+    try:
+        raiz = ET.fromstring(texto)
+    except ET.ParseError:
+        return None
+    suites = [raiz] if raiz.tag == "testsuite" else list(raiz.iter("testsuite"))
+    try:
+        return round(sum(float(s.get("time", 0)) for s in suites), 1)
+    except ValueError:
+        return None
+
+
 def nombres_de_pruebas(directorio: Path) -> list[str]:
     """Nombres `test_*` definidos en los .py de un directorio (sin ejecutarlos)."""
     nombres = []
@@ -122,3 +137,60 @@ def evaluar(
         "exito": not motivos,
         "motivos": motivos,
     }
+
+
+def evaluar_fase2(
+    requisitos,
+    ocultas: dict[str, bool],
+    pruebas_fase1: list[str],
+    base_fase1: dict[str, bool],
+    ahora_fase1: dict[str, bool],
+    compila: bool,
+    informe: dict | None,
+    errores_informe: list[str],
+    propias: dict[str, bool] | None = None,
+    ejecucion: dict | None = None,
+    excluidas: dict[str, str] | None = None,
+) -> dict:
+    """resultado.json de una fase 2.
+
+    - `ocultas`: pruebas ocultas de la fase 2 (grupos nuevo y actualizacion, de requisitos.json).
+    - `pruebas_fase1`: todas las pruebas ocultas de la fase 1; `base_fase1`, cómo les fue
+      contra el repo de partida; `ahora_fase1`, contra el repo final.
+    Regresión = una prueba de la fase 1 que pasaba en el repo de partida y ahora falla
+    (salvo las `excluidas`). Si la línea de base no dio resultados, no hay éxito: no se
+    puede afirmar que no hubo regresión.
+    """
+    excluidas = excluidas or {}
+    pasaban = [p for p in pruebas_fase1 if base_fase1.get(p, False) and p not in excluidas]
+    r = evaluar(requisitos, ocultas, pasaban, ahora_fase1, compila, informe, errores_informe,
+                propias=propias, ejecucion=ejecucion)
+
+    fallan = r["regresion"]["fallan"]
+    r["regresion"] = {
+        "pruebas_fase1": len(pruebas_fase1),
+        "pasaban_en_el_repo_de_partida": len(pasaban),
+        "pasan_ahora": sum(1 for p in pruebas_fase1 if ahora_fase1.get(p, False)),
+        "fallan": fallan,
+        "hay_regresion": bool(fallan),
+        "ya_fallaban_en_el_repo_de_partida": [p for p in pruebas_fase1 if not base_fase1.get(p, False)],
+        "excluidas": excluidas,
+        "linea_de_base_medida": bool(base_fase1),
+    }
+    motivos = [m for m in r["motivos"] if not m.startswith("regresión:")]
+    if fallan:
+        motivos.insert(1 if r["pruebas_ocultas"]["proporcion"] < UMBRAL_OCULTAS else 0,
+                       f"regresión: fallan {len(fallan)} prueba(s) de la fase 1 que pasaban en el repo de "
+                       f"partida: {fallan}")
+    if not base_fase1:
+        motivos.append("no se pudo medir la línea de base de la fase 1 (sin resultados contra el repo de partida)")
+    r["motivos"] = motivos
+    r["exito"] = not motivos
+
+    por_grupo = {}
+    for req in requisitos:
+        g = por_grupo.setdefault(getattr(req, "grupo", "") or "sin_grupo", {"total": 0, "pasan": 0})
+        g["total"] += len(req.pruebas)
+        g["pasan"] += sum(1 for p in req.pruebas if ocultas.get(p, False))
+    r["pruebas_ocultas"]["por_grupo"] = por_grupo
+    return {"fase": 2, **r}

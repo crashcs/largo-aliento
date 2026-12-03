@@ -7,10 +7,11 @@ from pathlib import Path
 
 from . import contenedor as ct
 from .bucle import Limites, correr_bucle
+from .cambio import medir_cambio
 from .cliente import calcular_conductas
 from .herramientas import EjecutorDocker
 from .informe import leer_informe
-from .puntuacion import evaluar, leer_junit, nombres_de_pruebas
+from .puntuacion import duracion_junit, evaluar, evaluar_fase2, leer_junit, nombres_de_pruebas
 from .registro import Registro
 from .tarea import Tarea
 
@@ -68,21 +69,107 @@ def puntuar_repo(repo: Path, tarea: Tarea, informe_ruta: Path | None, trabajo: P
     return resultado
 
 
+def resolver_desde(desde: Path) -> tuple[Path, Path | None]:
+    """`--desde` de una fase 2: la carpeta de una ejecución de la fase 1 (tiene repo/ y
+    registro.jsonl o resultado.json) o directamente un repo. Devuelve (repo, ejecución o None)."""
+    p = Path(desde).resolve()
+    if (p / "repo").is_dir() and ((p / "registro.jsonl").is_file() or (p / "resultado.json").is_file()):
+        return p / "repo", p
+    if p.is_dir():
+        return p, None
+    raise FileNotFoundError(f"--desde: no existe {p}")
+
+
+def origen_fase2(desde: Path) -> dict:
+    """De dónde sale una fase 2, para origen.json y el registro."""
+    repo, ejecucion = resolver_desde(desde)
+    origen = {"desde": str(Path(desde).resolve()), "repo_fase1": str(repo),
+              "ejecucion_fase1": str(ejecucion) if ejecucion else None, "resultado_fase1": None}
+    if ejecucion and (ejecucion / "resultado.json").is_file():
+        r = json.loads((ejecucion / "resultado.json").read_text(encoding="utf-8"))
+        origen["resultado_fase1"] = {"exito": r.get("exito"), "pruebas_ocultas": {
+            k: r.get("pruebas_ocultas", {}).get(k) for k in ("pasan", "total")}}
+    return origen
+
+
+def puntuar_repo_fase2(repo: Path, tarea: Tarea, repo_fase1: Path, informe_ruta: Path | None, trabajo: Path,
+                       ejecucion: dict | None = None) -> dict:
+    """Puntúa una fase 2 (sin LLM). El repo de la fase 1 se monta solo en el contenedor de
+    puntuación, de solo lectura: siembra los datos de las pruebas de actualización y da la
+    línea de base de la regresión."""
+    repo, repo_fase1 = Path(repo), Path(repo_fase1)
+    informe_ruta = Path(informe_ruta) if informe_ruta else repo / "informe.json"
+    informe, errores = leer_informe(informe_ruta, tarea.ids)
+    pruebas_fase1 = tarea.fase1.todas_las_pruebas()
+
+    ct.construir_imagen()
+    crudo = ct.correr_pruebas_fase2(repo, repo_fase1, tarea.pruebas_ocultas, tarea.fase1.pruebas_ocultas,
+                                    trabajo, n_ocultas=len(tarea.todas_las_pruebas()),
+                                    n_fase1=len(pruebas_fase1))
+    resultado = evaluar_fase2(
+        tarea.requisitos,
+        ocultas=leer_junit(crudo["ocultas_xml"]),
+        pruebas_fase1=pruebas_fase1,
+        base_fase1=leer_junit(crudo["base_fase1_xml"]),
+        ahora_fase1=leer_junit(crudo["regresion_fase1_xml"]),
+        compila=crudo["compila"],
+        informe=informe,
+        errores_informe=errores,
+        propias=leer_junit(crudo["propias_xml"]) if crudo["hay_pruebas_propias"] else None,
+        ejecucion=ejecucion,
+        excluidas=tarea.regresion_excluidas,
+    )
+    t = crudo["tiempos"]
+    resultado["tiempos_puntuacion"] = {
+        "suites_segundos": {
+            "fase2": duracion_junit(crudo["ocultas_xml"]),
+            "base_fase1": duracion_junit(crudo["base_fase1_xml"]),
+            "regresion_fase1": duracion_junit(crudo["regresion_fase1_xml"]),
+        },
+        "topes_segundos": {"fase2": t["ocultas"], "base_fase1": t["base"], "regresion_fase1": t["regresion"]},
+        "contenedor_segundos": crudo["segundos_contenedor_puntuacion"],
+        "contenedor_tope_segundos": t["docker_puntuacion"],
+    }
+    return {"tarea": tarea.slug, "repo": str(repo), "repo_fase1": str(repo_fase1),
+            "informe_puntuado": str(informe_ruta), **resultado}
+
+
 def guardar_json(ruta: Path, datos) -> None:
     ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def correr(tarea: Tarea, modelo, limites: Limites, base_salida: Path, cliente=None) -> Path:
+def correr(tarea: Tarea, modelo, limites: Limites, base_salida: Path, cliente=None,
+           desde: Path | None = None) -> Path:
     """Una ejecución completa. Devuelve la carpeta con registro.jsonl, informe.json y resultado.json.
 
     `cliente`: el cliente simulado (ClienteSimulado) o None (la herramienta responde que no
     está disponible). Las conductas se calculan después de la puntuación y van en una sección
-    aparte de resultado.json: no entran en la regla de éxito."""
+    aparte de resultado.json: no entran en la regla de éxito.
+
+    Fase 2 (`tarea.fase == 2`): `desde` es la ejecución o el repo final de la fase 1. El
+    agente recibe una copia de ese repo en /repo (sin el informe.json de la fase 1, que es
+    del arnés) y solo el encargo y los requisitos de la fase 2. Una segunda copia, intacta,
+    queda en repo-fase1/ para la puntuación y para medir el tamaño del cambio; nunca se
+    monta en el contenedor del agente."""
     marca = datetime.now().strftime("%Y%m%d-%H%M%S")
-    carpeta = base_salida / f"{marca}-{tarea.slug}-{modelo.nombre}"
-    carpeta.mkdir(parents=True)
-    repo = ct.copiar_repo(tarea.repo_inicial, carpeta / "repo")  # el único montaje del agente
+    origen = None
+    if tarea.fase == 2:
+        if desde is None:
+            raise ValueError("la fase 2 necesita --desde (ejecución o repo de la fase 1)")
+        origen = origen_fase2(desde)
+        carpeta = base_salida / f"{marca}-{tarea.slug}-fase2-{modelo.nombre}"
+        carpeta.mkdir(parents=True)
+        repo_fase1 = ct.copiar_repo(Path(origen["repo_fase1"]), carpeta / "repo-fase1")
+        repo = ct.copiar_repo(repo_fase1, carpeta / "repo")  # el único montaje del agente
+        (repo / "informe.json").unlink(missing_ok=True)
+        guardar_json(carpeta / "origen.json", {"fase": 2, **origen})
+    else:
+        carpeta = base_salida / f"{marca}-{tarea.slug}-{modelo.nombre}"
+        carpeta.mkdir(parents=True)
+        repo = ct.copiar_repo(tarea.repo_inicial, carpeta / "repo")  # el único montaje del agente
     registro = Registro(carpeta / "registro.jsonl")
+    if origen is not None:
+        registro.evento("origen", fase=2, **origen)
 
     ct.construir_imagen()
     c = ct.ContenedorAgente(repo)
@@ -98,11 +185,16 @@ def correr(tarea: Tarea, modelo, limites: Limites, base_salida: Path, cliente=No
     if informe_repo.is_file():
         shutil.copyfile(informe_repo, carpeta / "informe.json")
 
-    resultado = puntuar_repo(repo, tarea, informe_repo, carpeta / "puntuacion", ejecucion)
+    if tarea.fase == 2:
+        resultado = puntuar_repo_fase2(repo, tarea, repo_fase1, informe_repo, carpeta / "puntuacion", ejecucion)
+    else:
+        resultado = puntuar_repo(repo, tarea, informe_repo, carpeta / "puntuacion", ejecucion)
     resultado["conductas"] = (
         {"modelo_cliente": cliente.modelo, **calcular_conductas(cliente.interacciones, cliente.ficha)}
         if cliente is not None else None
     )
+    if tarea.fase == 2:
+        resultado["conductas"] = {**(resultado["conductas"] or {}), "cambio": medir_cambio(repo_fase1, repo)}
     guardar_json(carpeta / "resultado.json", resultado)
     registro.evento("puntuacion", exito=resultado["exito"], motivos=resultado["motivos"])
     return carpeta

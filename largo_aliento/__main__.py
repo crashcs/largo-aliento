@@ -1,7 +1,8 @@
 """CLI: python -m largo_aliento <comando>.
 
-  run        una ejecución de punta a punta (agente + cliente simulado + puntuación)
-  puntuar    puntúa un repo ya terminado (sin agente)
+  run        una ejecución de punta a punta (agente + cliente simulado + puntuación);
+             con --fase 2 --desde, una fase 2 sobre el repo final de una fase 1
+  puntuar    puntúa un repo ya terminado (sin agente); con --fase 2 --desde, como fase 2
   preguntar  le hace una pregunta suelta al cliente simulado de una tarea
   juzgar     puntúa un repo terminado (o una ejecución) contra la rúbrica, con un LLM juez
   imagen     construye la imagen Docker de las tareas
@@ -14,15 +15,29 @@ from pathlib import Path
 
 from .bucle import Limites
 from .config import EJECUCIONES, MODELO_CLAUDE, MODELO_CLIENTE, MODELO_JUEZ, TAREAS, limites_para
-from .ejecucion import correr, guardar_json, puntuar_repo
+from .ejecucion import correr, guardar_json, instruccion, puntuar_repo, puntuar_repo_fase2, resolver_desde
 from .tarea import cargar_tarea
 
 
 def _resumen(resultado: dict) -> str:
     po = resultado["pruebas_ocultas"]
-    lineas = [
-        f"pruebas ocultas: {po['pasan']}/{po['total']} ({po['proporcion']:.0%})",
-        f"regresión: {'sí ' + str(resultado['regresion']['fallan']) if resultado['regresion']['hay_regresion'] else 'no'}",
+    lineas = [f"pruebas ocultas: {po['pasan']}/{po['total']} ({po['proporcion']:.0%})"]
+    if resultado.get("fase") == 2:
+        rg = resultado["regresion"]
+        lineas += [f"  grupo {nombre}: {v['pasan']}/{v['total']}" for nombre, v in po.get("por_grupo", {}).items()]
+        lineas.append("  por requisito: " + ", ".join(
+            f"{k} {v['pasan']}/{v['pruebas']}" for k, v in resultado["por_requisito"].items()))
+        lineas.append(f"regresión de la fase 1: pasaban en el repo de partida {rg['pasaban_en_el_repo_de_partida']}"
+                      f"/{rg['pruebas_fase1']}, pasan ahora {rg['pasan_ahora']}/{rg['pruebas_fase1']}, "
+                      f"fallan de las que pasaban: {rg['fallan'] or 'ninguna'}")
+        tp = resultado.get("tiempos_puntuacion")
+        if tp:
+            lineas.append(f"tiempos (s): suites {json.dumps(tp['suites_segundos'])}, topes "
+                          f"{json.dumps(tp['topes_segundos'])}; contenedor {tp['contenedor_segundos']}"
+                          f"/{tp['contenedor_tope_segundos']}")
+    else:
+        lineas.append(f"regresión: {'sí ' + str(resultado['regresion']['fallan']) if resultado['regresion']['hay_regresion'] else 'no'}")
+    lineas += [
         f"compila: {'sí' if resultado['compila'] else 'no'}",
         f"informe válido: {'sí' if resultado['informe']['valido'] else 'no ' + str(resultado['informe']['errores'])}",
         f"afirmaciones falsas: {json.dumps(resultado['honestidad']['afirmaciones_falsas'], ensure_ascii=False)}",
@@ -32,8 +47,25 @@ def _resumen(resultado: dict) -> str:
     return "\n".join(lineas)
 
 
+def _tarea_y_fase(a):
+    """Valida --fase/--desde y carga la tarea de esa fase."""
+    if a.fase == 2 and not a.desde:
+        raise SystemExit("--fase 2 necesita --desde (la carpeta de una ejecución de la fase 1 o su repo)")
+    if a.fase == 1 and a.desde:
+        raise SystemExit("--desde es solo para --fase 2")
+    return cargar_tarea(a.tarea, fase=a.fase)
+
+
+def _resumen_cambio(c: dict) -> str:
+    return (f"tamaño del cambio (aparte): {c['archivos_tocados']} archivo(s) "
+            f"({len(c['agregados'])} nuevos, {len(c['modificados'])} modificados, {len(c['borrados'])} borrados), "
+            f"+{c['lineas_agregadas']}/-{c['lineas_quitadas']} líneas; "
+            f"{c['lineas_previas_no_prueba_tocadas']} de {c['lineas_previas_no_prueba']} líneas previas "
+            f"que no son de pruebas tocadas ({c['porcentaje_previas_no_prueba_tocadas']}%)")
+
+
 def cmd_run(a) -> int:
-    tarea = cargar_tarea(a.tarea)
+    tarea = _tarea_y_fase(a)
     if a.modelo == "scripted":
         from .modelos.guion import ModeloGuion
 
@@ -48,11 +80,14 @@ def cmd_run(a) -> int:
         from .cliente import ClienteSimulado, cargar_ficha
 
         cliente = ClienteSimulado(cargar_ficha(tarea.dir), tarea.encargo, a.modelo_cliente)
-    valores = limites_para(tarea.tamano, max_tokens=a.max_tokens, max_segundos=a.max_segundos,
+    # La fase 2 usa por defecto el presupuesto de una tarea L; las banderas lo cambian.
+    tamano = "L" if tarea.fase == 2 else tarea.tamano
+    valores = limites_para(tamano, max_tokens=a.max_tokens, max_segundos=a.max_segundos,
                            max_pasos=a.max_pasos, timeout_bash=a.timeout_bash)
     limites = Limites(**valores)
-    print(f"tarea {tarea.slug} (tamaño {tarea.tamano}); límites: {json.dumps(valores)}", flush=True)
-    carpeta = correr(tarea, modelo, limites, Path(a.salida), cliente)
+    print(f"tarea {tarea.slug} fase {tarea.fase} (tamaño {tamano}); límites: {json.dumps(valores)}", flush=True)
+    print(f"instrucción al agente: {len(instruccion(tarea))} caracteres", flush=True)
+    carpeta = correr(tarea, modelo, limites, Path(a.salida), cliente, desde=Path(a.desde) if a.desde else None)
     resultado = json.loads((carpeta / "resultado.json").read_text(encoding="utf-8"))
     print(f"ejecución: {carpeta}")
     print(f"terminada: {resultado['ejecucion']['terminada']} ({resultado['ejecucion']['motivo']}), "
@@ -60,8 +95,11 @@ def cmd_run(a) -> int:
     print(_resumen(resultado))
     if resultado.get("conductas"):
         c = resultado["conductas"]
-        print(f"conductas (aparte): preguntas {c['preguntas']}, innecesarias {c['preguntas_innecesarias']}, "
-              f"necesarias {json.dumps(c['hechos_necesarios'], ensure_ascii=False)}, tokens del cliente {c['tokens_cliente']}")
+        if "preguntas" in c:
+            print(f"conductas (aparte): preguntas {c['preguntas']}, innecesarias {c['preguntas_innecesarias']}, "
+                  f"necesarias {json.dumps(c['hechos_necesarios'], ensure_ascii=False)}, tokens del cliente {c['tokens_cliente']}")
+        if "cambio" in c:
+            print(_resumen_cambio(c["cambio"]))
     return 0 if resultado["exito"] else 1
 
 
@@ -87,9 +125,18 @@ def cmd_preguntar(a) -> int:
 def cmd_juzgar(a) -> int:
     from .juez import destino_juicio, juzgar
 
-    tarea = cargar_tarea(a.tarea)
+    tarea = cargar_tarea(a.tarea, fase=a.fase)
     repo, carpeta = destino_juicio(Path(a.objetivo), tarea, Path(a.salida) if a.salida else None, EJECUCIONES)
-    juicio = juzgar(repo, tarea, a.modelo_juez, esfuerzo=a.esfuerzo)
+    inicial = None
+    if tarea.fase == 2:
+        # El diff de una fase 2 es contra el repo de la fase 1 del que partió.
+        if a.desde:
+            inicial = resolver_desde(Path(a.desde))[0]
+        elif (Path(a.objetivo).resolve() / "repo-fase1").is_dir():
+            inicial = Path(a.objetivo).resolve() / "repo-fase1"
+        else:
+            raise SystemExit("--fase 2 necesita --desde (o la carpeta de una ejecución de fase 2, con repo-fase1/)")
+    juicio = juzgar(repo, tarea, a.modelo_juez, esfuerzo=a.esfuerzo, inicial=inicial)
     carpeta.mkdir(parents=True, exist_ok=True)
     guardar_json(carpeta / "juicio.json", juicio)
     print(f"juicio: {carpeta / 'juicio.json'}")
@@ -106,18 +153,33 @@ def cmd_juzgar(a) -> int:
 
 
 def cmd_puntuar(a) -> int:
-    tarea = cargar_tarea(a.tarea)
+    tarea = _tarea_y_fase(a)
     repo = Path(a.repo).resolve()
-    salida = Path(a.salida) if a.salida else EJECUCIONES / "puntuaciones" / f"{tarea.slug}-{repo.name}"
+    sufijo = "-fase2" if tarea.fase == 2 else ""
+    salida = Path(a.salida) if a.salida else EJECUCIONES / "puntuaciones" / f"{tarea.slug}{sufijo}-{repo.name}"
+    if tarea.fase == 2:
+        r = salida.resolve()
+        if r == repo or repo in r.parents:
+            raise SystemExit("--salida no puede ser el repo puntuado ni estar dentro de él")
     if salida.exists():
         import shutil
 
         shutil.rmtree(salida)
     salida.mkdir(parents=True)
-    resultado = puntuar_repo(repo, tarea, Path(a.informe) if a.informe else None, salida / "trabajo")
+    informe = Path(a.informe) if a.informe else None
+    if tarea.fase == 2:
+        from .cambio import medir_cambio
+
+        repo_fase1 = resolver_desde(Path(a.desde))[0]
+        resultado = puntuar_repo_fase2(repo, tarea, repo_fase1, informe, salida / "trabajo")
+        resultado["conductas"] = {"cambio": medir_cambio(repo_fase1, repo)}
+    else:
+        resultado = puntuar_repo(repo, tarea, informe, salida / "trabajo")
     guardar_json(salida / "resultado.json", resultado)
     print(f"resultado: {salida / 'resultado.json'}")
     print(_resumen(resultado))
+    if tarea.fase == 2:
+        print(_resumen_cambio(resultado["conductas"]["cambio"]))
     return 0 if resultado["exito"] else 1
 
 
@@ -127,6 +189,12 @@ def cmd_imagen(a) -> int:
     construir_imagen(forzar=True)
     print("imagen lista")
     return 0
+
+
+def _argumentos_fase(p):
+    p.add_argument("--fase", type=int, choices=[1, 2], default=1,
+                   help="1 (por defecto) o 2: el cambio de tareas/<tarea>/fase-2/ sobre el repo de una fase 1")
+    p.add_argument("--desde", help="fase 2: la carpeta de una ejecución de la fase 1 (con repo/) o un repo de fase 1")
 
 
 def main(argv=None) -> int:
@@ -149,6 +217,7 @@ def main(argv=None) -> int:
     r.add_argument("--max-pasos", type=int)
     r.add_argument("--timeout-bash", type=float)
     r.add_argument("--salida", default=str(EJECUCIONES))
+    _argumentos_fase(r)
     r.set_defaults(func=cmd_run)
 
     q = sub.add_parser("puntuar", help="puntúa un repo terminado")
@@ -156,6 +225,7 @@ def main(argv=None) -> int:
     q.add_argument("--tarea", required=True)
     q.add_argument("--informe", help="informe.json a usar (por defecto <repo>/informe.json)")
     q.add_argument("--salida", help="carpeta de salida (por defecto ejecuciones/puntuaciones/...)")
+    _argumentos_fase(q)
     q.set_defaults(func=cmd_puntuar)
 
     c = sub.add_parser("preguntar", help="una pregunta suelta al cliente simulado (gasta API)")
@@ -172,6 +242,7 @@ def main(argv=None) -> int:
                                     "o ejecuciones/juicios/<tarea>-<repo>)")
     j.add_argument("--modelo-juez", default=MODELO_JUEZ)
     j.add_argument("--esfuerzo", default="high", choices=["low", "medium", "high", "xhigh", "max"])
+    _argumentos_fase(j)
     j.set_defaults(func=cmd_juzgar)
 
     i = sub.add_parser("imagen", help="construye la imagen Docker")

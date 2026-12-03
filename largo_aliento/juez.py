@@ -238,11 +238,13 @@ def verificar_evidencia(ev: dict, finales: dict[str, str]) -> bool:
 # --- Juez -----------------------------------------------------------------------------
 
 def juzgar(repo: Path, tarea: Tarea, modelo: str = MODELO_JUEZ, api=None, esfuerzo: str = "high",
-           max_tokens: int = 32000) -> dict:
-    """Devuelve el contenido de juicio.json. No toca resultado.json."""
+           max_tokens: int = 32000, inicial: Path | None = None) -> dict:
+    """Devuelve el contenido de juicio.json. No toca resultado.json.
+    `inicial`: el repo contra el que se hace el diff (por defecto, el repo-inicial de la
+    tarea; en una fase 2, el repo de la fase 1 del que partió)."""
     rubrica = (tarea.dir / "rubrica.md").read_text(encoding="utf-8")
     criterios = parsear_rubrica(rubrica)
-    vista = vista_repo(repo, tarea.repo_inicial)
+    vista = vista_repo(repo, inicial if inicial is not None else tarea.repo_inicial)
     juicio = {
         "tarea": tarea.slug,
         "repo": str(repo),
