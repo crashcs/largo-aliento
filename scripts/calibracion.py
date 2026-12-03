@@ -78,6 +78,8 @@ def comparar(a) -> None:
     notas = json.loads(ruta_notas.read_text(encoding="utf-8"))
     pares, faltan = [], []
     for nombre, humanas in notas["ejecuciones"].items():
+        if all(v is None for v in humanas.values()):
+            continue  # hoja sin puntuar: queda afuera, así se puede puntuar solo una parte
         ruta = EJECUCIONES / nombre / "juicio.json"
         if not ruta.is_file():
             faltan.append(f"{nombre}: sin juicio.json")
@@ -92,6 +94,9 @@ def comparar(a) -> None:
                           "justificacion_juez": juez[cid]["justificacion"]})
     if faltan:
         raise SystemExit("faltan datos:\n  " + "\n  ".join(faltan))
+    if not pares:
+        raise SystemExit("no hay ninguna hoja puntuada")
+    puntuadas = list(dict.fromkeys(x["ejecucion"] for x in pares))
     n = len(pares)
     exacto = sum(p["humano"] == p["juez"] for p in pares)
     a_uno = sum(abs(p["humano"] - p["juez"]) <= 1 for p in pares)
@@ -103,7 +108,7 @@ def comparar(a) -> None:
                                             if ruta_notas.resolve().is_relative_to(RAIZ) else ruta_notas.name))
         + "`. Notas de "
          f"{notas.get('puntuo') or '(sin firmar)'} contra el juez, criterio por criterio, en "
-         f"{len(notas['ejecuciones'])} ejecuciones.\n"]
+         f"{len(puntuadas)} ejecuciones.\n"]
     if not humano:
         p.append("Esto **no** es una calibración: las dos notas son de modelos. Mide cuánto coinciden dos "
                  "lectores automáticos del mismo material, no si el juez acierta.\n")
@@ -121,7 +126,7 @@ def comparar(a) -> None:
           for x in grandes] or ["Ninguno."]
     p += ["", "## Por criterio\n", "| Ejecución | " + " | ".join(f"C{i}" for i in range(1, 7)) + " |",
           "|---|" + "---|" * 6]
-    for nombre in notas["ejecuciones"]:
+    for nombre in puntuadas:
         celdas = {x["criterio"]: f"{x['juez']} / {x['humano']}" for x in pares if x["ejecucion"] == nombre}
         p.append(f"| `{nombre}` | " + " | ".join(celdas.get(f"C{i}", "") for i in range(1, 7)) + " |")
     p.append(f"\nCada celda: juez / {quien}.")
