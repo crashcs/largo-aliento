@@ -53,8 +53,8 @@ class Ficha:
         return [h for h in self.hechos if h.necesario]
 
 
-def cargar_ficha(dir_tarea: Path) -> Ficha:
-    ruta = Path(dir_tarea) / "ficha-cliente.json"
+def cargar_ficha(dir_tarea: Path, archivo: str = "ficha-cliente.json") -> Ficha:
+    ruta = Path(dir_tarea) / archivo
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     errores = []
     if not isinstance(datos.get("quien"), str) or not datos["quien"].strip():

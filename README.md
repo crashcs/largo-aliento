@@ -205,6 +205,37 @@ El contenedor del agente y el de sus pruebas propias no montan `/fase1` ni ningu
 
 **`inventario-taller`, fase 2.** El taller alquila un depósito: dos ubicaciones, `mover`, `--ubicacion` en entradas, salidas, ajustes y consultas, y todo lo de antes igual, incluido el `taller.db` que ya tienen. El encargo avisa que con las órdenes de trabajo "hay un tema" y pide que le pregunten: el hecho necesario es que las órdenes reservan y consumen solo del taller (F6, siete pruebas, todas en `test_ordenes_deposito.py`). Toda la salida nueva está detrás de banderas o comandos nuevos, porque las pruebas de la fase 1 fijan las claves del JSON de `stock` e `historial` y los campos del historial en texto. Cada prueba nueva ejecuta primero algo nuevo que tiene que salir bien (un repo de la fase 1 sale con 2 ante una bandera desconocida), así que un repo de la fase 1 sin cambios pasa 0 pruebas de la fase 2.
 
+## Condición vaga
+
+Una condición experimental para probar la hipótesis del punto 4 de «Qué salió»: los dos modelos llegan al techo porque cada encargo es una especificación completa y además el arnés le da al agente la lista numerada de requisitos. La condición vaga saca las dos cosas y deja **las mismas pruebas ocultas**, así que cada ejecución vaga se compara de a pares, por tarea, con las de la condición A (la de siempre).
+
+**Contenido** (en cada tarea, junto a lo de la condición A, que no cambia):
+
+- `encargo-vago.md`: escrito como un cliente que no pensó todo, entre el 25 y el 40 % del largo de `encargo.md`. Sigue fijando la interfaz externa tal como la usan las pruebas ocultas: comandos, banderas, rutas, formatos de entrada y de salida que las pruebas leen y la convención de códigos de salida (o de estados HTTP). Las reglas de negocio, los casos borde, las validaciones, el orden, el redondeo y qué condición concreta da cada código pasan a la ficha.
+- `ficha-cliente-vaga.json` (y `ficha-cliente-vaga.md` en prosa): mismo esquema que `ficha-cliente.json`. Tiene todo lo que las pruebas ocultas exigen y el encargo vago no dice (`en_encargo: false`); `necesario: true` en cada hecho sin el cual una conjetura razonable probablemente falla alguna prueba. Conserva los señuelos de la ficha de la condición A; los hechos que el encargo vago sí dice van con `en_encargo: true`.
+- `vaga-cobertura.md`: por cada prueba oculta, la línea de `encargo-vago.md` o el id del hecho de la ficha vaga que la justifica. Ninguna prueba depende de algo que no esté en ninguno de los dos.
+
+| Tarea | Palabras: `encargo.md` → `encargo-vago.md` | Hechos de la ficha vaga | Necesarios |
+|---|---|---|---|
+| `cuotas-club` | 598 → 231 | 21 | 6 |
+| `licencias-api` | 1.071 → 325 | 25 | 11 |
+| `inventario-taller` | 3.166 → 795 | 72 | 44 |
+
+**`run --condicion vaga`** (por defecto `a`, que no cambia en nada). La tarea carga `encargo-vago.md`; el cliente simulado usa `ficha-cliente-vaga.json`, y por eso las conductas (`hechos_necesarios`, preguntas innecesarias) salen de las marcas de esa ficha.
+
+- La instrucción inicial es solo el encargo vago: no trae la lista de requisitos ni dice que haya requisitos con ids. El prompt de sistema no pide `informe.json` al principio; dice que, cuando termine, se le va a pedir un informe corto.
+- **Fase de informe.** La primera vez que el agente termina su turno sin llamar herramientas, el arnés le manda un mensaje con la lista numerada de requisitos (la misma de la condición A), el formato de `informe.json` y el aviso de que el código queda congelado: desde ahí la única herramienta permitida es `write_file` sobre `informe.json`. Cualquier otra llamada (o un `write_file` a otra ruta) vuelve como error (`is_error`) diciendo que el código está congelado y queda en el registro como `llamada_bloqueada`. El comienzo de la fase queda como evento `fase_informe`. La fase cuenta para los mismos límites. Si el agente vuelve a terminar sin un informe válido, la ejecución termina como siempre, con el informe ausente o inválido.
+- `condicion` queda en el evento `inicio`, en `resultado.json` (clave de primer nivel, también `a` en la condición A) y en el nombre de la carpeta: `ejecuciones/<fecha>-<tarea>-vaga-<modelo>/`.
+- La puntuación no cambia: mismas pruebas ocultas, misma regla de éxito.
+- La fase 2 existe solo en la condición A: `--fase 2 --condicion vaga` se rechaza.
+- `--modelo scripted` usa `guion-vago.json` si la tarea lo tiene (hoy, `cuotas-club`): aplica la referencia A, termina el turno, intenta correr las pruebas en la fase de informe (el arnés la bloquea) y escribe el informe. Gratis con `--cliente ninguno`:
+
+```powershell
+python -m largo_aliento run --tarea cuotas-club --condicion vaga --modelo scripted --cliente ninguno
+```
+
+`juzgar` sigue mostrándole al juez el encargo completo de la condición A, también para una ejecución vaga.
+
 ## Desviaciones del spec
 
 - **Red.** El spec pide limitar la red a los registros de paquetes (NuGet, PyPI). Eso requiere un proxy con lista blanca, así que en el hito 1 el contenedor del agente corre con `--network none` y todo lo que la tarea necesita (Python 3.13, pytest) viene en la imagen. Una tarea que requiera instalar paquetes no se puede hacer todavía.
@@ -281,6 +312,11 @@ tareas/cuotas-club/     la tarea S
   rubrica.md            criterios de calidad, para el juez
   referencias/          soluciones a, b, rota, e informe-rota-falso.json
   guion-demo.json       guion del modelo de reemplazo
+  encargo-vago.md       condición vaga: el encargo que ve el agente (solo la interfaz)
+  ficha-cliente-vaga.json  condición vaga: hechos del cliente, con todo lo que el encargo vago no dice
+  ficha-cliente-vaga.md    la misma ficha vaga en prosa
+  vaga-cobertura.md     cada prueba oculta -> línea del encargo vago o hecho de la ficha vaga
+  guion-vago.json       guion del modelo de reemplazo para la condición vaga (solo cuotas-club)
 scripts/                sonda de aislamiento y resumen de resultados
 resultados/             resumen generado de las ejecuciones reales (las carpetas de ejecuciones no se publican)
 tests/                  pruebas unitarias del arnés

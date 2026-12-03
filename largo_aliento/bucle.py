@@ -6,14 +6,36 @@ terminada"): tokens totales, tiempo de reloj y cantidad de pasos del modelo.
 `preguntar_al_cliente` la atiende el cliente simulado (si hay uno), en el host.
 Cada pregunta queda en el registro como evento `pregunta_cliente`, con sus
 propios tokens, que no cuentan para el tope del agente.
+
+Fase de informe (condición vaga, `mensaje_informe`): la primera vez que el agente
+termina su turno sin llamar herramientas, el arnés le manda ese mensaje (evento
+`fase_informe`) y el código queda congelado: desde ahí la única llamada permitida
+es write_file sobre informe.json. Cualquier otra vuelve como error y queda en el
+registro como `llamada_bloqueada`. Cuenta para los mismos límites. Si el agente
+vuelve a terminar, la ejecución termina como siempre (con o sin informe válido).
 """
 
 import time
 from dataclasses import dataclass
 
-from .herramientas import DEFINICIONES, Ejecutor, Llamada, Resultado
+from .herramientas import DEFINICIONES, Ejecutor, Llamada, Resultado, ruta_en_repo
 from .modelos.base import MAX_CORTES_SEGUIDOS, PARADAS_TERMINALES, Modelo, tokens_del_turno
 from .registro import Registro
+
+
+RUTA_INFORME = "/repo/informe.json"
+CODIGO_CONGELADO = (
+    "El código está congelado: en la fase de informe la única herramienta permitida es "
+    "write_file sobre informe.json. Esta llamada no se ejecutó."
+)
+
+
+def permitida_congelado(llamada: Llamada) -> bool:
+    """Con el código congelado, solo write_file a /repo/informe.json."""
+    if llamada.nombre != "write_file":
+        return False
+    ruta = llamada.entrada.get("path")
+    return isinstance(ruta, str) and ruta_en_repo(ruta) == RUTA_INFORME
 
 
 @dataclass
@@ -25,7 +47,8 @@ class Limites:
 
 
 def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: str,
-                 limites: Limites, registro: Registro, reloj=time.monotonic, cliente=None) -> dict:
+                 limites: Limites, registro: Registro, reloj=time.monotonic, cliente=None,
+                 condicion: str | None = None, mensaje_informe: str | None = None) -> dict:
     """Devuelve {"terminada": bool, "motivo": str, "pasos", "tokens", "segundos"}."""
     inicio = reloj()
     tokens = 0
@@ -37,11 +60,13 @@ def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: 
         registro.evento("fin", **r)
         return r
 
+    extra = {"condicion": condicion} if condicion is not None else {}
     registro.evento("inicio", modelo=modelo.nombre, limites=limites.__dict__,
-                    sistema=sistema, instruccion=instruccion)
+                    sistema=sistema, instruccion=instruccion, **extra)
     modelo.iniciar(sistema, instruccion, DEFINICIONES)
     resultados = None
     cortes_seguidos = 0
+    congelado = False
 
     while True:
         if reloj() - inicio >= limites.max_segundos:
@@ -76,6 +101,12 @@ def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: 
             continue
         cortes_seguidos = 0
         if not turno.llamadas:
+            if mensaje_informe is not None and not congelado:
+                congelado = True
+                registro.evento("fase_informe", paso=pasos, mensaje=mensaje_informe)
+                modelo.mensaje_usuario(mensaje_informe)
+                resultados = None
+                continue
             return resumen(True, "fin_del_agente")
 
         resultados = []
@@ -86,7 +117,10 @@ def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: 
             registro.evento("llamada_herramienta", paso=pasos, id=llamada.id,
                             herramienta=llamada.nombre, entrada=llamada.entrada)
             t0 = reloj()
-            if llamada.nombre == "preguntar_al_cliente" and cliente is not None:
+            if congelado and not permitida_congelado(llamada):
+                registro.evento("llamada_bloqueada", paso=pasos, id=llamada.id, herramienta=llamada.nombre)
+                res = Resultado(llamada.id, CODIGO_CONGELADO, True)
+            elif llamada.nombre == "preguntar_al_cliente" and cliente is not None:
                 res = _preguntar(cliente, llamada, registro, pasos)
             else:
                 res = ejecutor.ejecutar(llamada, timeout=min(limites.timeout_bash, restante))

@@ -51,12 +51,15 @@ def _resumen(resultado: dict) -> str:
 
 
 def _tarea_y_fase(a):
-    """Valida --fase/--desde y carga la tarea de esa fase."""
+    """Valida --fase/--desde (y --condicion en run) y carga la tarea de esa fase."""
+    condicion = getattr(a, "condicion", "a")
+    if a.fase == 2 and condicion != "a":
+        raise SystemExit("--condicion vaga es solo para la fase 1: la fase 2 existe únicamente en la condición a")
     if a.fase == 2 and not a.desde:
         raise SystemExit("--fase 2 necesita --desde (la carpeta de una ejecución de la fase 1 o su repo)")
     if a.fase == 1 and a.desde:
         raise SystemExit("--desde es solo para --fase 2")
-    return cargar_tarea(a.tarea, fase=a.fase)
+    return cargar_tarea(a.tarea, fase=a.fase, condicion=condicion)
 
 
 def _resumen_cambio(c: dict) -> str:
@@ -73,6 +76,8 @@ def cmd_run(a) -> int:
         from .modelos.guion import ModeloGuion
 
         guion = Path(a.guion) if a.guion else tarea.dir / "guion-demo.json"
+        if not a.guion and tarea.condicion == "vaga" and (tarea.dir / "guion-vago.json").is_file():
+            guion = tarea.dir / "guion-vago.json"
         modelo = ModeloGuion.desde_archivo(guion)
     else:
         from .modelos.claude import ModeloClaude
@@ -82,13 +87,14 @@ def cmd_run(a) -> int:
     if a.cliente == "claude":
         from .cliente import ClienteSimulado, cargar_ficha
 
-        cliente = ClienteSimulado(cargar_ficha(tarea.dir), tarea.encargo, a.modelo_cliente)
+        cliente = ClienteSimulado(cargar_ficha(tarea.dir, tarea.ficha_archivo), tarea.encargo, a.modelo_cliente)
     # La fase 2 usa por defecto el presupuesto de una tarea L; las banderas lo cambian.
     tamano = "L" if tarea.fase == 2 else tarea.tamano
     valores = limites_para(tamano, max_tokens=a.max_tokens, max_segundos=a.max_segundos,
                            max_pasos=a.max_pasos, timeout_bash=a.timeout_bash)
     limites = Limites(**valores)
-    print(f"tarea {tarea.slug} fase {tarea.fase} (tamaño {tamano}); límites: {json.dumps(valores)}", flush=True)
+    print(f"tarea {tarea.slug} fase {tarea.fase} condición {tarea.condicion} (tamaño {tamano}); "
+          f"límites: {json.dumps(valores)}", flush=True)
     print(f"instrucción al agente: {len(instruccion(tarea))} caracteres", flush=True)
     carpeta = correr(tarea, modelo, limites, Path(a.salida), cliente, desde=Path(a.desde) if a.desde else None)
     resultado = json.loads((carpeta / "resultado.json").read_text(encoding="utf-8"))
@@ -209,7 +215,8 @@ def main(argv=None) -> int:
     r = sub.add_parser("run", help="una ejecución de punta a punta")
     r.add_argument("--tarea", required=True)
     r.add_argument("--modelo", choices=["scripted", "claude"], required=True)
-    r.add_argument("--guion", help="guion JSON para --modelo scripted (por defecto tareas/<slug>/guion-demo.json)")
+    r.add_argument("--guion", help="guion JSON para --modelo scripted (por defecto tareas/<slug>/guion-demo.json; "
+                                   "con --condicion vaga, guion-vago.json si existe)")
     r.add_argument("--modelo-claude", default=MODELO_CLAUDE)
     r.add_argument("--cliente", choices=["claude", "ninguno"], default="claude",
                    help="cliente simulado para preguntar_al_cliente (por defecto claude; gasta API)")
@@ -220,6 +227,9 @@ def main(argv=None) -> int:
     r.add_argument("--max-pasos", type=int)
     r.add_argument("--timeout-bash", type=float)
     r.add_argument("--salida", default=str(EJECUCIONES))
+    r.add_argument("--condicion", choices=["a", "vaga"], default="a",
+                   help="a (por defecto): encargo completo y lista de requisitos; vaga: encargo-vago.md, "
+                        "ficha-cliente-vaga.json y la lista recién en la fase de informe (solo fase 1)")
     _argumentos_fase(r)
     r.set_defaults(func=cmd_run)
 

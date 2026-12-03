@@ -43,6 +43,7 @@ class ModeloGuion:
         self.base = base
         self.i = 0
         self.resultados_recibidos: list[list[Resultado]] = []
+        self.mensajes_recibidos: list[str] = []   # mensajes del arnés (fase de informe)
 
     @classmethod
     def desde_archivo(cls, ruta: Path) -> "ModeloGuion":
@@ -51,6 +52,9 @@ class ModeloGuion:
 
     def iniciar(self, sistema, instruccion, herramientas):
         self.i = 0
+
+    def mensaje_usuario(self, texto):
+        self.mensajes_recibidos.append(texto)
 
     def descartar_turno_cortado(self):
         self.cortes = getattr(self, "cortes", 0) + 1

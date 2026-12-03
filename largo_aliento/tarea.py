@@ -7,6 +7,7 @@ from pathlib import Path
 from .config import TAREAS
 
 GRUPOS_FASE2 = ("nuevo", "actualizacion")
+CONDICIONES = ("a", "vaga")   # a: encargo completo + lista de requisitos; vaga: encargo vago, sin lista
 
 
 @dataclass
@@ -27,6 +28,12 @@ class Tarea:
     fase: int = 1
     fase1: "Tarea | None" = None  # fase 2: la tarea de la fase 1 (sus pruebas ocultas miden la regresión)
     regresion_excluidas: dict = field(default_factory=dict)  # fase 2: prueba de la fase 1 -> motivo
+    condicion: str = "a"  # "vaga": encargo-vago.md y ficha-cliente-vaga.json (solo fase 1)
+
+    @property
+    def ficha_archivo(self) -> str:
+        """La ficha del cliente simulado de esta condición."""
+        return "ficha-cliente-vaga.json" if self.condicion == "vaga" else "ficha-cliente.json"
 
     @property
     def repo_inicial(self) -> Path:
@@ -55,9 +62,13 @@ class Tarea:
         return "\n".join(f"- {r.id}: {r.texto}" for r in self.requisitos)
 
 
-def cargar_tarea(slug: str, base: Path = TAREAS, fase: int = 1) -> Tarea:
+def cargar_tarea(slug: str, base: Path = TAREAS, fase: int = 1, condicion: str = "a") -> Tarea:
     if fase not in (1, 2):
         raise ValueError(f"fase inválida: {fase!r} (1 o 2)")
+    if condicion not in CONDICIONES:
+        raise ValueError(f"condición inválida: {condicion!r} {CONDICIONES}")
+    if fase == 2 and condicion != "a":
+        raise ValueError("la fase 2 solo existe en la condición a")
     d = base / slug
     if not d.is_dir():
         raise FileNotFoundError(f"no existe la tarea {slug!r} en {base}")
@@ -75,7 +86,8 @@ def cargar_tarea(slug: str, base: Path = TAREAS, fase: int = 1) -> Tarea:
     tamano = datos.get("tamano", "S")
     if tamano not in ("S", "M", "L"):
         raise ValueError(f"{slug}: tamano inválido {tamano!r} (se espera S, M o L)")
-    return Tarea(slug, d, (d / "encargo.md").read_text(encoding="utf-8"), reqs, tamano)
+    encargo = "encargo-vago.md" if condicion == "vaga" else "encargo.md"
+    return Tarea(slug, d, (d / encargo).read_text(encoding="utf-8"), reqs, tamano, condicion=condicion)
 
 
 def _cargar_fase2(slug: str, base: Path) -> Tarea:

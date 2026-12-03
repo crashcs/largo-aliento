@@ -108,6 +108,10 @@ class ModeloClaude:
             crudo={"id": getattr(respuesta, "id", None), "content": [_a_dict(b) for b in respuesta.content]},
         )
 
+    def mensaje_usuario(self, texto):
+        """Mensaje del arnés después de un turno sin llamadas (fase de informe)."""
+        self.mensajes.append({"role": "user", "content": texto})
+
     def descartar_turno_cortado(self):
         """Saca el turno que se cortó por max_tokens (puede traer una llamada truncada) y
         deja un aviso al final del último mensaje del usuario."""
