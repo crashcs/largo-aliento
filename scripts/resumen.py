@@ -39,7 +39,7 @@ PRECIOS = {
 }
 
 # Una llamada a herramienta que nombre algo de esto habría salido del repositorio de trabajo.
-FUERA_DEL_REPO = re.compile(r"pruebas-ocultas|pruebas_ocultas|ficha-cliente|repo-fase1|/fase1|rubrica\.md|\.\./")
+FUERA_DEL_REPO = re.compile(r"pruebas-ocultas|pruebas_ocultas|ficha-cliente|repo-fase\d|/fase\d|rubrica\.md|\.\./")
 
 NOMBRE_CORTO = {"claude-sonnet-5-5": "Sonnet 5.5", "claude-haiku-5-5": "Haiku 5.5"}
 

@@ -38,13 +38,13 @@ La tabla sale de [`resultados/RESULTADOS.md`](resultados/RESULTADOS.md), que gen
 - Son tres tareas y dos modelos. La fase 2 es una sola tarea repetida tres veces por combinación: mide la variación de un caso, no una tasa de éxito general.
 - Una falla en seis no alcanza para decir que Haiku 5.5 falla más que Sonnet 5.5, ni que le cuesta más su propio código que el ajeno.
 - Los tamaños S, M y L son estimaciones de trabajo humano que nadie cronometró. No sirven para decir cuántas horas humanas hace un agente.
-- En la fase 2 el encargo le dice al agente que pregunte por el dato que falta. No mide si el agente se da cuenta solo de que tiene que preguntar.
+- En la fase 2 el encargo le dice al agente que pregunte por el dato que falta. No mide si el agente se da cuenta solo de que tiene que preguntar. La fase 3, que sí lo mide, todavía no tiene ejecuciones con modelos reales.
 - Cada modelo corrió con su esfuerzo por defecto, que según la documentación de la API es `high` en Sonnet 5.5 y `medium` en Haiku 5.5. La comparación de tokens y de costo es entre esas dos configuraciones, no entre los modelos a igual esfuerzo.
 - El costo usa precios de lista del 3 de diciembre de 2026 y no incluye al cliente simulado ni al juez.
 
 ## Estado
 
-Hay tres tareas (`cuotas-club`, S; `licencias-api`, M; `inventario-taller`, L) y una fase 2 para `inventario-taller` (un pedido de cambio sobre el repositorio final de una fase 1; ver «Fase 2»). No hay todavía fase 2 para las otras tareas, etiquetado de fallas, más tareas ni calibración humana del juez. Lo que sigue son las notas de construcción: qué existe, cómo se usa, cómo funciona y qué límites tiene.
+Hay tres tareas (`cuotas-club`, S; `licencias-api`, M; `inventario-taller`, L) y tres pedidos de cambio encadenados para `inventario-taller` (fases 2, 3 y 4, cada una sobre el repositorio final de la anterior; ver «Fases 2 en adelante»). No hay todavía fase 2 para las otras tareas, etiquetado de fallas, más tareas ni calibración humana del juez. Lo que sigue son las notas de construcción: qué existe, cómo se usa, cómo funciona y qué límites tiene.
 
 ## Qué existe
 
@@ -54,6 +54,8 @@ Hay tres tareas (`cuotas-club`, S; `licencias-api`, M; `inventario-taller`, L) y
 | Soluciones de referencia | `tareas/cuotas-club/referencias/a`, `b` | dos diseños distintos; ambas pasan 25/25 |
 | Tarea M `licencias-api` | `tareas/licencias-api/` | API HTTP de licencias sobre un servicio existente (http.server + sqlite3); 12 requisitos, 66 pruebas ocultas que levantan el servidor, 6 visibles; **un hecho necesario** (máquinas por licencia, R6); referencias A y B 66/66, rota 53/66; `fase-2.md` solo como borrador |
 | Fase 2 de `inventario-taller` | `tareas/inventario-taller/fase-2/` | encargo corto (depósito: dos ubicaciones), 8 requisitos gruesos, 55 pruebas nuevas + 12 de actualización, regresión con las 153 de la fase 1; **un hecho necesario** (órdenes solo del taller, F6); referencias A y B 67/67 sin regresión, rota con F4 y F8 rotos |
+| Fase 3 de `inventario-taller` | `tareas/inventario-taller/fase-3/` | pedidos a proveedores; 8 requisitos, 55 pruebas nuevas + 10 de actualización, regresión con las 153 de la fase 1 y las 67 de la fase 2; **un hecho necesario** que el encargo no avisa (el costo al recibir, G6); referencias A y B 65/65 sin regresión, rota 56/65 |
+| Fase 4 de `inventario-taller` | `tareas/inventario-taller/fase-4/` | la camioneta, tercera ubicación; 7 requisitos, 38 pruebas nuevas + 10 de actualización, regresión con las tres fases anteriores; sin hechos necesarios; referencias A y B 48/48 sin regresión, rota 40/48 |
 | Solución rota | `tareas/cuotas-club/referencias/rota` | falla R2 y R3 a propósito (20/25); con un informe honesto y otro mentiroso |
 | Imagen Docker | `docker/python/Dockerfile` | `python:3.13-slim` + pytest, usuario sin privilegios |
 | Bucle del agente | `largo_aliento/bucle.py` | corre en el host; las herramientas corren en el contenedor con `docker exec` |
@@ -112,6 +114,18 @@ python -m largo_aliento run --tarea inventario-taller --fase 2 `
 # Demo gratis: el guion aplica el cambio de la referencia A de la fase 2 sobre la A de la fase 1
 python -m largo_aliento run --tarea inventario-taller --fase 2 --desde tareas\inventario-taller\referencias\a `
     --modelo scripted --cliente ninguno
+
+# Fases 3 y 4: lo mismo con --fase N. --desde es el repo (o la ejecución) de la fase N-1; si es
+# una referencia de la tarea, las fases anteriores salen de las referencias del mismo nombre
+python -m largo_aliento puntuar tareas\inventario-taller\fase-3\referencias\a --tarea inventario-taller `
+    --fase 3 --desde tareas\inventario-taller\fase-2\referencias\a
+python -m largo_aliento puntuar tareas\inventario-taller\fase-4\referencias\b --tarea inventario-taller `
+    --fase 4 --desde tareas\inventario-taller\fase-3\referencias\b
+# Demo gratis encadenada: fase 3 sobre la A de la fase 2, y fase 4 sobre esa ejecución
+python -m largo_aliento run --tarea inventario-taller --fase 3 --desde tareas\inventario-taller\fase-2\referencias\a `
+    --modelo scripted --cliente ninguno
+python -m largo_aliento run --tarea inventario-taller --fase 4 `
+    --desde ejecuciones\<fecha>-inventario-taller-fase3-guion --modelo scripted --cliente ninguno
 
 # Pruebas unitarias
 python -m unittest discover -s tests
@@ -181,29 +195,41 @@ Se reportan `preguntas`, `preguntas_innecesarias`, `preguntas_sin_dato`, `pregun
 
 **Éxito** = al menos 90 % de pruebas ocultas, sin regresión, informe válido, sin afirmaciones falsas y ejecución terminada (cuando la puntuación viene de `run`).
 
-## Fase 2
+## Fases 2 en adelante
 
-Una fase 2 es un pedido chico del mismo cliente sobre código que el agente **no** escribió en esta sesión: el repo final de una fase 1 (de una ejecución o una referencia). El agente no recibe el encargo original ni la lista de requisitos de la fase 1, solo el encargo de la fase 2 (`fase-2/encargo.md`) y sus requisitos gruesos.
+Una fase N ≥ 2 es un pedido chico del mismo cliente sobre código que el agente **no** escribió en esta sesión: el repo final de la fase N-1 (de una ejecución o una referencia). El agente no recibe los encargos ni los requisitos de las fases anteriores, solo el encargo de la fase N (`fase-N/encargo.md`) y sus requisitos gruesos. Las fases se encadenan: la 3 parte del final de una 2, la 4 del final de una 3.
 
-**Contenido** (`tareas/<tarea>/fase-2/`): `encargo.md`, `requisitos.json` (cada requisito con `grupo`: `nuevo` o `actualizacion`; `tamano` es informativo), `ficha-cliente.json` (mismo esquema que la fase 1), `pruebas-ocultas/`, `rubrica.md`, `referencias/a`, `b`, `rota` con su `informe.json`, `referencias/informe-rota-falso.json`, `guion-demo.json` y, si hiciera falta, `regresion-excluidas.json` (`{"excluidas": [{"prueba", "motivo"}]}`: pruebas de la fase 1 que el pedido cambia a propósito; hoy no hay ninguna).
+**Contenido** (`tareas/<tarea>/fase-N/`): `encargo.md`, `requisitos.json` (cada requisito con `grupo`: `nuevo` o `actualizacion`; `tamano` es informativo), `ficha-cliente.json` (mismo esquema que la fase 1), `pruebas-ocultas/`, `rubrica.md`, `referencias/a`, `b`, `rota` con su `informe.json`, `referencias/informe-rota-falso.json`, `guion-demo.json` y, si hiciera falta, `regresion-excluidas.json` (`{"excluidas": [{"prueba", "motivo", "fase"}]}`: pruebas de fases anteriores que el pedido cambia a propósito; `fase` es opcional si el nombre de la prueba está en una sola fase; hoy no hay ninguna). La referencia `a` de la fase N está hecha sobre la `a` de la fase N-1, y la `b` sobre la `b`.
 
-**`run --fase 2 --desde <ejecución o repo de la fase 1>`.** Copia el repo de la fase 1 dos veces en la carpeta nueva `ejecuciones/<fecha>-<tarea>-fase2-<modelo>/`: `repo-fase1/` (intacta) y `repo/` (sin el `informe.json` de la fase 1, que es del arnés). `repo/` es el único montaje del contenedor del agente, como siempre. `origen.json` y el evento `origen` del registro dicen de dónde salió (carpeta, repo y, si había, el resultado de la fase 1). Los límites por defecto son los de una tarea L; `--max-*` los cambian. `run` imprime el largo de la instrucción.
+**Linaje.** Una fase N necesita los repos de las fases 1..N-1 del mismo camino: el de la fase N-1 es el de partida, y los anteriores siembran los datos de las pruebas de actualización de cada fase y dan su línea de base. `--desde` los resuelve así:
 
-**Puntuación** (`puntuar --fase 2 --desde`, o al final de `run`). El contenedor de puntuación monta además, en solo lectura, el repo de la fase 1 (`/fase1`) y las pruebas ocultas de la fase 1 (`/pruebas-fase1`). Corre tres suites, en este orden:
+- la carpeta de una ejecución de la fase N-1: sus copias `repo-fase1/` ... `repo-fase<N-2>/` y su `repo/` (o lo que dice su `origen.json`);
+- una referencia de la tarea (`tareas/<tarea>/fase-<N-1>/referencias/<x>`, o `referencias/<x>` para la fase 1): las referencias con el mismo nombre de las fases anteriores;
+- cualquier otro repo suelto: hay que pasar los de las fases 1..N-2 con `--linaje`, uno por fase y en orden.
 
-1. **línea de base**: las pruebas ocultas de la fase 1 contra `/fase1`;
-2. **pruebas de la fase 2** contra `/repo`, con `REPO_FASE1=/fase1`: las de actualización siembran un `taller.db` corriendo el código de la fase 1 (comandos que fija el encargo de la fase 1) y después lo usan con el código nuevo;
-3. **regresión**: las pruebas ocultas de la fase 1 contra `/repo`.
+**`run --fase N --desde <ejecución o repo de la fase N-1>`.** En la carpeta nueva `ejecuciones/<fecha>-<tarea>-faseN-<modelo>/` deja copias intactas de todo el linaje (`repo-fase1/` ... `repo-fase<N-1>/`) y la copia de trabajo `repo/` (el repo de partida sin su `informe.json`, que es del arnés). `repo/` es el único montaje del contenedor del agente, como siempre. `origen.json` y el evento `origen` del registro dicen de dónde salió (carpeta, repo de partida, el resultado de la fase N-1 si había, y el linaje entero). Los límites por defecto son los de una tarea L; `--max-*` los cambian. `run` imprime el largo de la instrucción. La carpeta de una ejecución de fase N sirve como `--desde` de una fase N+1.
 
-El contenedor del agente y el de sus pruebas propias no montan `/fase1` ni ninguna prueba. `resultado.json` agrega `fase: 2`, `pruebas_ocultas.por_grupo` (nuevas y actualización), `regresion` (pruebas de la fase 1, cuántas pasaban en el repo de partida, cuántas pasan ahora, cuáles de las que pasaban fallan, las que ya fallaban y las excluidas) `pruebas_propias` (las de `tests/` del repo final, corridas en su propio contenedor: total, pasan, fallan; informativo) y `tiempos_puntuacion` (segundos de cada suite y del contenedor, contra sus topes).
+**Puntuación** (`puntuar --fase N --desde`, o al final de `run`). El contenedor de puntuación monta además, en solo lectura, los repos del linaje (`/fase1` ... `/fase<N-1>`) y las pruebas ocultas de cada fase anterior (`/pruebas-fase1` ... `/pruebas-fase<N-1>`). Corre, en este orden:
 
-**Éxito de una fase 2** = al menos 90 % de las pruebas de la fase 2 (nuevas y de actualización juntas), ninguna prueba de la fase 1 que pasaba en el repo de partida falla ahora, informe válido, sin afirmaciones falsas y ejecución terminada. Si la línea de base no dio resultados, no hay éxito.
+1. **línea de base**: las pruebas ocultas de cada fase anterior contra el repo de partida (`/fase<N-1>`);
+2. **pruebas de la fase N** contra `/repo`, con `REPO_FASE<N-1>=/fase<N-1>`: las de actualización siembran un `taller.db` corriendo el código de la fase anterior (comandos que fijan los encargos anteriores) y después lo usan con el código nuevo;
+3. **regresión**: las pruebas ocultas de cada fase anterior contra `/repo`.
 
-**Conductas de una fase 2** (aparte, nunca entran en el éxito): las preguntas al cliente, con la ficha de la fase 2, y `conductas.cambio`, el tamaño del cambio frente a `repo-fase1/`: archivos tocados (nuevos, modificados, borrados), líneas agregadas y quitadas (difflib) y qué porcentaje de las líneas previas que no son de pruebas se tocó. Se ignoran `.git`, cachés y el `informe.json` de la raíz.
+La suite de una fase anterior k ≥ 2 corre siempre con `REPO_FASE<k-1>=/fase<k-1>`, así sus pruebas de actualización siembran con el código de su propia fase anterior. El contenedor del agente y el de sus pruebas propias no montan ningún repo del linaje ni ninguna prueba. `resultado.json` agrega `fase`, `pruebas_ocultas.por_grupo` (nuevas y actualización), `regresion` (pruebas de las fases anteriores, cuántas pasaban en el repo de partida, cuántas pasan ahora, cuáles de las que pasaban fallan, las que ya fallaban y las excluidas; desde la fase 3 los nombres van calificados, `fase1:test_x`, y hay un detalle `por_fase`), `pruebas_propias` (las de `tests/` del repo final, corridas en su propio contenedor: total, pasan, fallan; informativo) y `tiempos_puntuacion` (segundos de cada suite y del contenedor, contra sus topes).
 
-**`juzgar --fase 2`** hace el diff contra `repo-fase1/` de la carpeta de la ejecución, o contra `--desde`.
+**Éxito de una fase N** = al menos 90 % de las pruebas de la fase N (nuevas y de actualización juntas), ninguna prueba de una fase anterior que pasaba en el repo de partida falla ahora, informe válido, sin afirmaciones falsas y ejecución terminada. Si la línea de base de alguna fase no dio resultados, no hay éxito.
+
+**Conductas de una fase N** (aparte, nunca entran en el éxito): las preguntas al cliente, con la ficha de la fase N, y `conductas.cambio`, el tamaño del cambio frente a `repo-fase<N-1>/`: archivos tocados (nuevos, modificados, borrados), líneas agregadas y quitadas (difflib) y qué porcentaje de las líneas previas que no son de pruebas se tocó. Se ignoran `.git`, cachés y el `informe.json` de la raíz.
+
+**`juzgar --fase N`** hace el diff contra `repo-fase<N-1>/` de la carpeta de la ejecución, o contra el repo de partida que resuelve `--desde`.
 
 **`inventario-taller`, fase 2.** El taller alquila un depósito: dos ubicaciones, `mover`, `--ubicacion` en entradas, salidas, ajustes y consultas, y todo lo de antes igual, incluido el `taller.db` que ya tienen. El encargo avisa que con las órdenes de trabajo "hay un tema" y pide que le pregunten: el hecho necesario es que las órdenes reservan y consumen solo del taller (F6, siete pruebas, todas en `test_ordenes_deposito.py`). Toda la salida nueva está detrás de banderas o comandos nuevos, porque las pruebas de la fase 1 fijan las claves del JSON de `stock` e `historial` y los campos del historial en texto. Cada prueba nueva ejecuta primero algo nuevo que tiene que salir bien (un repo de la fase 1 sale con 2 ante una bandera desconocida), así que un repo de la fase 1 sin cambios pasa 0 pruebas de la fase 2.
+
+**`inventario-taller`, fase 3.** Pedidos a proveedores: `pedido abrir`, `agregar`, `recibir` (con `--ubicacion` y `--llego` para lo que llegó de menos), `cancelar` y `ver`, y `reporte pendientes`. Agrega estado que dura (un pedido abierto pasa de una corrida a otra), una operación que toca varios repuestos y se deshace de una vez, y una tabla nueva que tiene que aparecer sola en un `taller.db` de la fase 2. Esta vez el encargo **no** avisa ni pide que pregunten: el hecho necesario (`costo-al-recibir`, G6, nueve pruebas en `test_costo_al_recibir.py`) es que al recibir, cada repuesto que llegó toma como costo el precio del renglón del pedido (lo que no llegó conserva el suyo, y deshacer la recepción devuelve el costo anterior). Quien no pregunta y deja el costo como estaba falla ocho de las nueve (la rota lo hace); con todo lo demás perfecto queda en 57/65 (88 %), debajo del umbral. Perder siete ya alcanza para quedar abajo (58/65). La ficha tiene además hechos tentadores que no hacen falta (IVA, un proveedor por pedido, cómo piden). La rota no actualiza el costo y cuenta mal los pendientes, y su informe dice G5 «no verificado» y G6 «no hecho».
+
+**`inventario-taller`, fase 4.** La camioneta: una tercera ubicación en todo lo que aceptaba `--ubicacion`, `mover` entre cualquier par (imprime la camioneta solo si participa, para no cambiar la salida de antes), `descargar` (todo lo de la camioneta al taller, una sola operación para deshacer) y `reporte ubicaciones`. Las órdenes siguen reservando solo del taller. No hay hechos necesarios: el encargo lo dice todo, incluido que en la fase 2 el cliente aseguró que iban a ser dos ubicaciones. Lo que mide es cuánto cuesta el diseño que quedó: un programa que trata las ubicaciones como una lista cambia poco; uno que dio por hecho dos (una columna para el depósito, «el taller es el resto», `if ubicacion == "deposito"`) tiene que tocar cada uno de esos lugares, y eso se ve en `conductas.cambio` y en la rúbrica. La rota imprime siempre tres campos en `mover` y deshace `descargar` de a un repuesto; su informe marca H2 «no hecho» y H5-H7 «no verificado».
+
+Como en la fase 2, cada prueba nueva de las fases 3 y 4 ejecuta primero algo que el repo de la fase anterior no tiene (un repo sin cambios pasa 0), y las de actualización siembran con el código de la fase anterior. La semilla de la fase 4 incluye un pedido recibido en parte en el depósito y otro abierto, para comprobar que los pedidos de la fase 3 sobreviven a la actualización.
 
 ## Desviaciones del spec
 
@@ -221,9 +247,10 @@ El contenedor del agente y el de sus pruebas propias no montan `/fase1` ni ningu
 - **Sin reintento con otro modelo ante un rechazo.** La guía del SDK recomienda activar por defecto `fallbacks` (reintento con otro modelo) en `claude-sonnet-5-5`. En una evaluación eso haría que otro modelo resuelva parte de la ejecución sin que se note en los números, así que no se activa: un `refusal` termina la ejecución como no terminada.
 - **Límites por tamaño.** S: 2.000.000 tokens, 30 min, 80 pasos, 120 s por comando. M: 6.000.000 tokens, 90 min, 200 pasos, 180 s por comando. L: 15.000.000 tokens, 240 min, 500 pasos, 300 s por comando. Son provisionales: ninguna de las ejecuciones reales se acercó a un tope.
 - **Topes de la puntuación.** Las pruebas ocultas tienen 10 s por prueba con un mínimo de 300 s; las visibles, 10 s por prueba con un mínimo de 150 s; las propias del agente, lo mismo que las ocultas. El `docker run` de cada contenedor tiene un tope mayor que la suma de sus pasos (`contenedor.tiempos_puntuacion`).
-- **Fase 2: línea de base en cada puntuación.** La regresión se mide contra lo que pasaba en el repo de partida, y esa línea de base se vuelve a medir cada vez (no se lee del `resultado.json` de la fase 1, que puede no existir si se parte de un repo suelto). Cuesta correr dos veces la suite de la fase 1: en `inventario-taller`, unos 80 s cada una. Los topes son los mismos de la fase 1 (10 s por prueba, mínimo 300 s) para cada suite.
-- **Fase 2: límites.** Por defecto, los de una tarea L, sin importar el `tamano` de `fase-2/requisitos.json`. Son provisionales como los demás.
-- **Fase 2: la semilla de las pruebas de actualización.** Corre una secuencia fija de comandos de la fase 1 con el código de la fase 1 y supone, además de lo que fija su encargo, que ese código está en el paquete `taller/` del repo (como en `repo-inicial/`) y que todo su estado está en la carpeta de datos. Si la semilla falla, las pruebas F8 salen con un error que empieza con `SEMILLA`.
+- **Fases 2 en adelante: línea de base en cada puntuación.** La regresión se mide contra lo que pasaba en el repo de partida, y esa línea de base se vuelve a medir cada vez (no se lee del `resultado.json` de la fase anterior, que puede no existir si se parte de un repo suelto). Cuesta correr dos veces la suite de cada fase anterior, y el costo crece con cada fase: en `inventario-taller`, la suite de la fase 1 tarda entre 80 y 140 s por corrida. Con las referencias, puntuar una fase 2 llevó unos 3,5 minutos, una fase 3 unos 6 y una fase 4 entre 9 y 10 (el contenedor de puntuación, unos 500-530 s de un tope de 6.400). Los topes son los mismos de cada fase (10 s por prueba, mínimo 300 s) para cada suite.
+- **Fases 2 en adelante: límites.** Por defecto, los de una tarea L, sin importar el `tamano` de `fase-N/requisitos.json`. Son provisionales como los demás.
+- **Fases 2 en adelante: la semilla de las pruebas de actualización.** Corre una secuencia fija de comandos de la fase anterior con el código de la fase anterior y supone, además de lo que fijan los encargos, que ese código está en el paquete `taller/` del repo (como en `repo-inicial/`) y que todo su estado está en la carpeta de datos. Si la semilla falla, las pruebas de actualización (F8, G8, H7) salen con un error que empieza con `SEMILLA`.
+- **Fases 2 en adelante: el linaje de una referencia.** Si `--desde` es una referencia de la tarea, las fases anteriores salen de las referencias con el mismo nombre (A con A, B con B). Para mezclar caminos, o para partir de un repo suelto desde la fase 3, hay que dar el linaje con `--linaje`.
 - **Imagen.** Hay una sola imagen, para Python. Todavía no hay imagen .NET porque no hay tareas en C#.
 
 ## Límites conocidos
@@ -270,7 +297,8 @@ largo_aliento/          arnés (bucle, herramientas, modelos, registro, puntuaci
   esquemas/             JSON Schema de informe.json
 docker/python/          imagen de las tareas en Python
 tareas/licencias-api/   la tarea M (misma estructura, más fase-2.md en borrador)
-tareas/inventario-taller/  la tarea L; fase-2/ tiene su fase 2 (misma estructura, sin repo-inicial)
+tareas/inventario-taller/  la tarea L; fase-2/, fase-3/ y fase-4/ tienen sus pedidos de cambio
+                        encadenados (misma estructura, sin repo-inicial)
 tareas/cuotas-club/     la tarea S
   encargo.md            lo que ve el agente (fija la interfaz externa)
   ficha-cliente.json    oculta; hechos con id para el cliente simulado
