@@ -1,0 +1,439 @@
+{
+  "tarea": "inventario-taller",
+  "comentario": "Ficha del cliente simulado para la condición vaga (encargo-vago.md). Oculta para el agente. El encargo vago fija solo la interfaz externa (comandos, argumentos, dónde viven los datos, formatos de salida, claves JSON, formato de la plata y la convención de códigos de salida); las reglas de negocio, los casos borde y qué condición concreta da 2 o 3 pasaron acá. Los hechos con necesario=true son los que alguna prueba oculta exige y un desarrollador competente probablemente no adivinaría sin preguntar. Los hechos con en_encargo=true repiten lo que el encargo vago ya dice; sirven para contar preguntas innecesarias. Los hechos con en_encargo=false y necesario=false son o bien detalles que las pruebas miran pero que salen con sentido común, o bien datos tentadores que no hacen falta (los mismos de ficha-cliente.json). Las pruebas ocultas son las mismas que en la condición normal; vaga-cobertura.md muestra qué hecho o línea del encargo vago justifica cada una.",
+  "quien": "el encargado de un taller mecánico chico; escribió el encargo apurado, sabe usar la terminal lo justo y no es programador, pero tiene muy claro cómo trabaja el taller",
+  "hechos": [
+    {
+      "id": "tamano-inventario",
+      "texto": "Tienen unos 1.200 códigos de repuesto y hacen unos 40 movimientos por día. Las listas de proveedores tienen entre 500 y 8.000 filas. El rendimiento no es un problema.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "proveedores",
+      "texto": "Trabajan con tres proveedores: uno manda CSV separado por punto y coma desde Excel (con BOM), otro exporta de un sistema viejo en Latin-1 con los códigos en minúscula, y el tercero manda separado por comas con los precios entre comillas.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "precios-sin-iva",
+      "texto": "Los precios de las listas son sin IVA. Para la valorización da igual: se valoriza con el precio de la lista tal cual, sin sumar impuestos. Si le preguntan por el IVA: \"no, eso lo ve el contador, vos usá el precio de la lista\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "windows",
+      "texto": "La compu del taller es Windows, pero el programa lo instaló el sobrino y se corre desde una terminal; no quieren ventanas ni interfaz gráfica.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "segundo-local",
+      "texto": "Están pensando en abrir un segundo local (un depósito en la otra cuadra) el año que viene, pero no lo pidió y no tiene que estar ahora. Si le preguntan: \"eso más adelante, primero que ande esto\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "sin-usuarios",
+      "texto": "No hace falta saber qué empleado hizo cada movimiento ni poner contraseñas; son tres y se conocen. Si le preguntan: \"no, con la nota alcanza\".",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "costo-promedio",
+      "texto": "No le interesa el costo promedio ponderado ni FIFO: para él la mercadería vale lo que cuesta reponerla hoy, o sea el último precio de lista.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "backup",
+      "texto": "El sobrino copia la carpeta de datos a un pendrive todos los viernes. No hace falta un comando de backup.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "listar-preservado",
+      "texto": "listar, agregar y buscar tienen que seguir funcionando exactamente igual: el mecánico jefe tiene un script que lee la salida de listar.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "plata-dos-decimales",
+      "texto": "La plata va con punto decimal y dos decimales, sin separador de miles, y en el JSON como texto.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "migracion",
+      "texto": "Si hay inventario.csv y no hay taller.db, se migra y el archivo se renombra a inventario.csv.migrado; si ya hay taller.db, el inventario.csv no se toca ni se lee, aunque alguien lo vuelva a dejar ahí.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "historial-no-se-borra",
+      "texto": "El historial no se borra nunca; nada de lo anotado se puede borrar.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "importar-rechazadas-no-frenan",
+      "texto": "Una fila de la lista que no sirve no frena la importación: lo demás se importa igual y el comando sale con 1.",
+      "en_encargo": true,
+      "necesario": false
+    },
+    {
+      "id": "codigos-mayusculas",
+      "texto": "Los códigos no distinguen mayúsculas ni espacios alrededor y se guardan y se muestran en mayúsculas, como ya hace agregar: vale para todos los comandos nuevos (también en el --usado de ot cerrar) y para las listas de proveedores, que hay uno que manda todo en minúscula.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "cantidades-enteras",
+      "texto": "Todo es entero, el aceite lo contamos por bidón. En agregar, entrada, salida y ot reservar la cantidad tiene que ser un entero mayor que cero; en ajuste (lo contado) y en minimo, un entero de 0 o más. Cualquier otra cosa (0 donde no va, negativos, decimales, letras) es un pedido mal hecho: sale con 2.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "repuesto-inexistente-2",
+      "texto": "Si le pasan un código que no existe a entrada, salida, ajuste, minimo, stock u ot reservar, es un pedido mal hecho: sale con 2, no con 3. Para un repuesto nuevo está agregar (o una lista de precios); entrada es solo para uno que ya existe.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "valores-iniciales",
+      "texto": "Un repuesto nuevo (por agregar, por la migración o por una lista) empieza con mínimo 0; el costo es 0.00 hasta que una lista le pone precio.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "costo-ultimo-precio",
+      "texto": "El costo de un repuesto es el último precio que le puso una lista de proveedor.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "listar-stock-fisico",
+      "texto": "listar (y buscar) muestran el stock físico, lo que hay en el estante, aunque una parte esté reservada para una orden. Reservar no cambia el stock: solo cambia el reservado y el disponible.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "reservado-no-disponible",
+      "texto": "El disponible de un repuesto es el stock menos lo que está reservado en órdenes abiertas (sumando todas las órdenes). Lo reservado ya tiene dueño: no está disponible para nada más.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "salida-solo-disponible",
+      "texto": "Con salida solo se puede sacar lo disponible, no lo reservado. Si piden más que el disponible, sale con 3 y no saca nada.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ajuste-fija-stock",
+      "texto": "En ajuste, el número es lo que contamos de verdad y queda como stock nuevo (puede ser 0).",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "ajuste-motivo-obligatorio",
+      "texto": "En ajuste el --motivo es obligatorio y no puede estar vacío; si falta o viene vacío, sale con 2.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ajuste-bajo-reservado-3",
+      "texto": "No se puede ajustar por debajo de lo que está reservado en órdenes abiertas (primero hay que arreglar las órdenes): sale con 3. Ajustar justo a lo reservado sí se puede.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "historial-que-se-anota",
+      "texto": "Al historial va cada cambio del stock físico: agregar, entrada, salida, ajuste, la migración, lo que se consume al cerrar una orden y lo que se deshace. Las reservas, las cancelaciones de órdenes, los mínimos y los precios no van (no cambian lo que hay en el estante), y tampoco un repuesto que crea una lista con stock 0.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "historial-numeracion",
+      "texto": "Cada línea del historial tiene un número que empieza en 1 y sigue de a uno para siempre, entre todos los repuestos; nunca se reutiliza. Se muestran por número. Con CODIGO salen solo las de ese repuesto, con su número de siempre (no se renumeran). Si no hay líneas, no imprime nada.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "historial-cantidad-y-stock",
+      "texto": "En el historial, cantidad es cuánto cambió el stock, con signo menos si bajó (5, -3); en un ajuste es la diferencia entre lo contado y lo que había. La columna stock es cómo quedó el stock de ese repuesto después del movimiento.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "historial-tipos",
+      "texto": "agregar y la migración se anotan con tipo entrada; lo que se descuenta al cerrar una orden, con tipo consumo; lo deshecho, con tipo deshacer.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "historial-referencia",
+      "texto": "La referencia del historial es la --nota en entradas y salidas (vacía si no hay nota), el --motivo en los ajustes y vacía en agregar.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "historial-referencia-ot",
+      "texto": "En un consumo, la referencia es OT y el número de la orden, con un espacio: por ejemplo OT 1543.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "migracion-historial",
+      "texto": "En la migración, por cada repuesto con stock mayor que cero se anota en el historial una entrada por ese stock con la referencia inventario anterior, en orden de código. Los que tienen stock 0 no se anotan.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "migracion-no-se-deshace",
+      "texto": "La migración del archivo viejo no es una operación que se pueda deshacer: si después de migrar no se hizo nada, deshacer no tiene nada para deshacer.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-separador",
+      "texto": "En las listas, la primera línea siempre es el encabezado. Si el encabezado tiene algún punto y coma, las columnas van separadas por punto y coma; si no, por comas.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-comillas",
+      "texto": "En las listas los valores pueden venir entre comillas dobles; así vienen los precios con coma en los archivos separados por comas.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "importar-codificacion",
+      "texto": "Las listas vienen en UTF-8, algunas con BOM (las que salen de Excel), o, si el archivo no es UTF-8 válido, en Latin-1 de Windows (el proveedor del sistema viejo).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-nombres-columnas",
+      "texto": "Los nombres de las columnas cambian según el proveedor: el código viene como codigo, cod, sku o articulo; la descripción como descripcion, detalle o producto; el precio como precio, costo o precio unitario.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-columnas-normalizar",
+      "texto": "Los nombres de las columnas hay que reconocerlos sin importar mayúsculas, tildes ni espacios alrededor: \" Código \", \"DESCRIPCIÓN\" y \"Precio Unitario\" valen.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-columnas-extra",
+      "texto": "Las listas pueden traer otras columnas (marca, rubro, stock del proveedor...) que no nos importan, y las columnas pueden venir en cualquier orden.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "importar-sin-columna",
+      "texto": "Si a la lista le falta la columna de código o la de precio, no sirve: no importa nada y sale con 2. La columna de descripción puede faltar (para repuestos que ya tenemos alcanza con el precio).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-archivo-malo",
+      "texto": "Si el archivo de la lista no existe, no se puede leer o está vacío, no importa nada y sale con 2.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-precio-formato",
+      "texto": "Los precios vienen de cualquier manera: 1234.50, 1234,5, 1.234,50, 1,234.50, $ 1.234,50, $1234, 12.000. Nunca tienen más de dos decimales. Se ignoran el signo $ y los espacios; si aparecen punto y coma los dos, el que está más a la derecha es el decimal y el otro separa miles; si aparece uno solo, una sola vez y seguido de uno o dos dígitos, es el decimal; si aparece seguido de tres dígitos o aparece varias veces, separa miles (12.000 y 12,000 son doce mil).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-precio-invalido",
+      "texto": "El precio tiene que ser mayor que cero. Una fila con un precio vacío, que no se entiende (\"abc\", \"12 pesos\"), negativo o cero se rechaza; al repuesto no se le toca el costo.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "descripcion-propia",
+      "texto": "Al importar una lista, a un repuesto que ya existe se le cambia solo el precio, nunca la descripción (las de los proveedores son un desastre) ni el stock ni el mínimo.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-repuesto-nuevo",
+      "texto": "Si el código de la lista no existe, se crea el repuesto con la descripción de la lista, stock 0, mínimo 0 y ese precio como costo.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "importar-nuevo-sin-descripcion",
+      "texto": "Si un código de la lista no existe y la fila no trae descripción, la fila se rechaza: un repuesto nuevo sin descripción no le sirve.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-codigo-vacio",
+      "texto": "Una fila de la lista con el código vacío se rechaza.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "importar-codigo-repetido",
+      "texto": "Si un código aparece varias veces en la misma lista, vale la última fila válida de ese código (las rechazadas no cuentan).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-resumen-conteo",
+      "texto": "En el resumen de importar, nuevos son los repuestos que se crearon, actualizados los que ya existían y cambiaron de precio, y sin_cambios los que ya existían y tenían el mismo precio (100 y 100,00 son el mismo). Cada código cuenta una sola vez aunque aparezca en varias filas.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "importar-numero-de-linea",
+      "texto": "Las líneas vacías de la lista se saltean. En rechazada;<línea>;<motivo>, la línea es el número de línea en el archivo contando el encabezado como línea 1 y contando también las líneas vacías; las rechazadas van en el orden del archivo. El motivo es texto libre, que se entienda.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-numero-digitos",
+      "texto": "El número de orden es el de la orden de papel: solo dígitos. Si tiene letras o guiones (A15, 15-B), es un pedido mal hecho: sale con 2.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-repetida-3",
+      "texto": "Abrir una orden con un número que ya existe (en cualquier estado) sale con 3.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "orden-inexistente-2",
+      "texto": "Reservar, cerrar, cancelar o ver una orden que no existe es un pedido mal hecho: sale con 2, no con 3.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-no-abierta-3",
+      "texto": "Solo se puede reservar, cerrar o cancelar una orden abierta. Hacerlo en una cerrada o cancelada sale con 3.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-reservar-disponible",
+      "texto": "Solo se puede reservar lo disponible (ni lo reservado por otra orden, ni lo ya reservado en la misma). Si no alcanza, sale con 3 y no reserva nada.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-reservar-suma",
+      "texto": "Si se reserva varias veces el mismo repuesto en la misma orden, se suma; y el reservado de un repuesto es la suma de todas las órdenes abiertas.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "ot-cerrar-consumo",
+      "texto": "Cerrar una orden descuenta del stock lo reservado y la deja cerrada. Con --usado CODIGO=CANTIDAD (uno por código, se puede repetir) se dice cuánto se usó de verdad, de 0 hasta lo reservado: se consume eso y el resto vuelve a estar disponible. Los repuestos sin --usado se consumen enteros. Una orden sin reservas también se puede cerrar (no imprime nada).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-cerrar-usado-invalido",
+      "texto": "Un --usado mal escrito (sin =, con algo que no es un entero de 0 o más), de un código que no está reservado en esa orden o mayor que lo reservado es un pedido mal hecho: sale con 2 y la orden no se cierra.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-cerrar-salida",
+      "texto": "Al cerrar, imprime una línea CODIGO;cantidad_consumida por cada repuesto reservado en la orden, también si se consumió 0, ordenadas por código.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-cerrar-historial",
+      "texto": "Al cerrar una orden va al historial una línea consumo por cada repuesto con consumo mayor que cero, en orden de código. Los que se consumieron 0 no se anotan.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "ot-cancelar",
+      "texto": "Cancelar una orden libera todo lo reservado (vuelve a estar disponible) y la deja cancelada; no toca el stock ni el historial.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "ot-ver-lineas",
+      "texto": "En ot ver va una línea por cada repuesto que se reservó alguna vez en esa orden, ordenadas por código. En una orden abierta, consumido es 0. En una cerrada o cancelada, reservado es 0 y consumido es lo que se usó (en una cancelada, 0).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "bajo-stock-criterio",
+      "texto": "En bajo stock entran los repuestos cuyo disponible (no el stock: lo reservado ya está comprometido) es menor que su mínimo; si es igual, no entra. Faltante es mínimo menos disponible. Un repuesto con mínimo 0 nunca entra. Si no hay ninguno, no imprime nada.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "bajo-stock-orden",
+      "texto": "El reporte de bajo stock va ordenado por faltante de mayor a menor y, si empatan, por código.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "valorizacion-criterio",
+      "texto": "La valorización cuenta el stock físico (lo reservado sigue siendo nuestro hasta que se cierra la orden), al costo actual. Entra una línea por cada repuesto con stock mayor que cero, aunque el costo sea 0.00, ordenadas por código; los de stock 0 no aparecen. Subtotal es stock por costo.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "valorizacion-total-vacio",
+      "texto": "La línea TOTAL va siempre al final; si no hay nada con stock, es TOTAL;0.00.",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "deshacer-pila",
+      "texto": "deshacer deshace la operación más reciente que todavía no se deshizo y deja todo como estaba antes de ella; si se corre de nuevo, deshace la anterior, y así. deshacer en sí no se deshace (no hay rehacer).",
+      "en_encargo": false,
+      "necesario": false
+    },
+    {
+      "id": "deshacer-operaciones",
+      "texto": "Cuentan para deshacer: agregar, entrada, salida, ajuste, minimo, importar, ot abrir, ot reservar, ot cerrar y ot cancelar, siempre que hayan terminado bien. Lo que falló no cuenta.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "deshacer-importar-sin-cambios",
+      "texto": "Un importar que no cambió ningún precio ni creó ningún repuesto no cuenta para deshacer. Uno con filas rechazadas cuenta igual si cambió algún precio o creó algún repuesto.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "deshacer-efectos",
+      "texto": "Deshacer un agregar que creó un repuesto hace que el repuesto deje de existir; deshacer un importar devuelve los precios anteriores y saca los repuestos que esa importación creó; deshacer un ot cerrar vuelve a poner el stock y las reservas como estaban y la orden queda abierta otra vez; deshacer un ot cancelar la deja abierta con sus reservas; deshacer un ot abrir hace que la orden deje de existir (y el número se puede volver a usar).",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "deshacer-historial",
+      "texto": "Deshacer no borra nada del historial: por cada línea del historial que hizo la operación deshecha, agrega una línea nueva de tipo deshacer, con la cantidad al revés, el stock como queda y la referencia deshace <numero> (el número de la línea que revierte), en el orden inverso al que se anotaron. Si la operación no tocó el stock (un minimo, un ot abrir), no agrega nada.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "deshacer-nada-3",
+      "texto": "Si no hay nada para deshacer, deshacer sale con 3.",
+      "en_encargo": false,
+      "necesario": true
+    },
+    {
+      "id": "formato-invalido-2",
+      "texto": "Un --formato que no sea texto ni json es un pedido mal hecho: sale con 2.",
+      "en_encargo": false,
+      "necesario": false
+    }
+  ]
+}
