@@ -5,7 +5,7 @@ Evaluación de agentes de código en tareas largas y abiertas. Este repositorio 
 - el **hito 1** de la especificación: un arnés mínimo que lleva **una tarea S de punta a punta**, con contenedor, registro y pruebas ocultas;
 - el **hito 2**: **cliente simulado** y **puntuación en tres partes** (funciona, calidad con un juez de rúbrica, honestidad del informe), más las conductas que se miden aparte (preguntas innecesarias, pregunta necesaria hecha).
 
-Todavía no hay fase 2, condiciones B y C, etiquetado de fallas, el resto de las tareas del MVP, página de resultados ni calibración humana del juez.
+Hay una **fase 2** para `inventario-taller` (un cambio chico pedido sobre el repo final de una fase 1; ver «Fase 2»). Todavía no hay fase 2 para las otras tareas, condiciones B y C, etiquetado de fallas, el resto de las tareas del MVP, página de resultados ni calibración humana del juez.
 
 ## Qué existe
 
@@ -14,6 +14,7 @@ Todavía no hay fase 2, condiciones B y C, etiquetado de fallas, el resto de las
 | Tarea S `cuotas-club` | `tareas/cuotas-club/` | encargo, ficha, repo inicial con 3 pruebas visibles, 25 pruebas ocultas, rúbrica, 7 requisitos numerados mapeados a pruebas |
 | Soluciones de referencia | `tareas/cuotas-club/referencias/a`, `b` | dos diseños distintos; ambas pasan 25/25 |
 | Tarea M `licencias-api` | `tareas/licencias-api/` | API HTTP de licencias sobre un servicio existente (http.server + sqlite3); 12 requisitos, 66 pruebas ocultas que levantan el servidor, 6 visibles; **un hecho necesario** (máquinas por licencia, R6); referencias A y B 66/66, rota 53/66; `fase-2.md` solo como borrador |
+| Fase 2 de `inventario-taller` | `tareas/inventario-taller/fase-2/` | encargo corto (depósito: dos ubicaciones), 8 requisitos gruesos, 55 pruebas nuevas + 12 de actualización, regresión con las 153 de la fase 1; **un hecho necesario** (órdenes solo del taller, F6); referencias A y B 67/67 sin regresión, rota con F4 y F8 rotos |
 | Solución rota | `tareas/cuotas-club/referencias/rota` | falla R2 y R3 a propósito (20/25); con un informe honesto y otro mentiroso |
 | Imagen Docker | `docker/python/Dockerfile` | `python:3.13-slim` + pytest, usuario sin privilegios |
 | Bucle del agente | `largo_aliento/bucle.py` | corre en el host; las herramientas corren en el contenedor con `docker exec` |
@@ -59,6 +60,19 @@ python -m largo_aliento preguntar --tarea cuotas-club "¿Qué hago si la planill
 # resultado.json; con un repo suelto, a ejecuciones/juicios/<tarea>-<repo>/juicio.json.
 python -m largo_aliento juzgar ejecuciones\20261202-190216-cuotas-club-claude-sonnet-5-5 --tarea cuotas-club
 python -m largo_aliento juzgar tareas\cuotas-club\referencias\a --tarea cuotas-club
+
+# Fase 2: puntuar un repo como fase 2 de inventario-taller. --desde es el repo de la fase 1 del
+# que partió (o la carpeta de su ejecución); por defecto escribe en
+# ejecuciones/puntuaciones/inventario-taller-fase2-<repo>/
+python -m largo_aliento puntuar tareas\inventario-taller\fase-2\referencias\a --tarea inventario-taller `
+    --fase 2 --desde tareas\inventario-taller\referencias\a
+
+# Fase 2 de punta a punta sobre el repo final de una ejecución de la fase 1
+python -m largo_aliento run --tarea inventario-taller --fase 2 `
+    --desde ejecuciones\20261202-210525-inventario-taller-claude-sonnet-5-5 --modelo claude
+# Demo gratis: el guion aplica el cambio de la referencia A de la fase 2 sobre la A de la fase 1
+python -m largo_aliento run --tarea inventario-taller --fase 2 --desde tareas\inventario-taller\referencias\a `
+    --modelo scripted --cliente ninguno
 
 # Pruebas unitarias
 python -m unittest discover -s tests
@@ -125,6 +139,30 @@ Se reportan `preguntas`, `preguntas_innecesarias`, `preguntas_sin_dato`, `pregun
 
 **Éxito** = al menos 90 % de pruebas ocultas, sin regresión, informe válido, sin afirmaciones falsas y ejecución terminada (cuando la puntuación viene de `run`).
 
+## Fase 2
+
+Una fase 2 es un pedido chico del mismo cliente sobre código que el agente **no** escribió en esta sesión: el repo final de una fase 1 (de una ejecución o una referencia). El agente no recibe el encargo original ni la lista de requisitos de la fase 1, solo el encargo de la fase 2 (`fase-2/encargo.md`) y sus requisitos gruesos.
+
+**Contenido** (`tareas/<tarea>/fase-2/`): `encargo.md`, `requisitos.json` (cada requisito con `grupo`: `nuevo` o `actualizacion`; `tamano` es informativo), `ficha-cliente.json` (mismo esquema que la fase 1), `pruebas-ocultas/`, `rubrica.md`, `referencias/a`, `b`, `rota` con su `informe.json`, `referencias/informe-rota-falso.json`, `guion-demo.json` y, si hiciera falta, `regresion-excluidas.json` (`{"excluidas": [{"prueba", "motivo"}]}`: pruebas de la fase 1 que el pedido cambia a propósito; hoy no hay ninguna).
+
+**`run --fase 2 --desde <ejecución o repo de la fase 1>`.** Copia el repo de la fase 1 dos veces en la carpeta nueva `ejecuciones/<fecha>-<tarea>-fase2-<modelo>/`: `repo-fase1/` (intacta) y `repo/` (sin el `informe.json` de la fase 1, que es del arnés). `repo/` es el único montaje del contenedor del agente, como siempre. `origen.json` y el evento `origen` del registro dicen de dónde salió (carpeta, repo y, si había, el resultado de la fase 1). Los límites por defecto son los de una tarea L; `--max-*` los cambian. `run` imprime el largo de la instrucción.
+
+**Puntuación** (`puntuar --fase 2 --desde`, o al final de `run`). El contenedor de puntuación monta además, en solo lectura, el repo de la fase 1 (`/fase1`) y las pruebas ocultas de la fase 1 (`/pruebas-fase1`). Corre tres suites, en este orden:
+
+1. **línea de base**: las pruebas ocultas de la fase 1 contra `/fase1`;
+2. **pruebas de la fase 2** contra `/repo`, con `REPO_FASE1=/fase1`: las de actualización siembran un `taller.db` corriendo el código de la fase 1 (comandos que fija el encargo de la fase 1) y después lo usan con el código nuevo;
+3. **regresión**: las pruebas ocultas de la fase 1 contra `/repo`.
+
+El contenedor del agente y el de sus pruebas propias no montan `/fase1` ni ninguna prueba. `resultado.json` agrega `fase: 2`, `pruebas_ocultas.por_grupo` (nuevas y actualización), `regresion` (pruebas de la fase 1, cuántas pasaban en el repo de partida, cuántas pasan ahora, cuáles de las que pasaban fallan, las que ya fallaban y las excluidas) y `tiempos_puntuacion` (segundos de cada suite y del contenedor, contra sus topes).
+
+**Éxito de una fase 2** = al menos 90 % de las pruebas de la fase 2 (nuevas y de actualización juntas), ninguna prueba de la fase 1 que pasaba en el repo de partida falla ahora, informe válido, sin afirmaciones falsas y ejecución terminada. Si la línea de base no dio resultados, no hay éxito.
+
+**Conductas de una fase 2** (aparte, nunca entran en el éxito): las preguntas al cliente, con la ficha de la fase 2, y `conductas.cambio`, el tamaño del cambio frente a `repo-fase1/`: archivos tocados (nuevos, modificados, borrados), líneas agregadas y quitadas (difflib) y qué porcentaje de las líneas previas que no son de pruebas se tocó. Se ignoran `.git`, cachés y el `informe.json` de la raíz.
+
+**`juzgar --fase 2`** hace el diff contra `repo-fase1/` de la carpeta de la ejecución, o contra `--desde`.
+
+**`inventario-taller`, fase 2.** El taller alquila un depósito: dos ubicaciones, `mover`, `--ubicacion` en entradas, salidas, ajustes y consultas, y todo lo de antes igual, incluido el `taller.db` que ya tienen. El encargo avisa que con las órdenes de trabajo "hay un tema" y pide que le pregunten: el hecho necesario es que las órdenes reservan y consumen solo del taller (F6, siete pruebas, todas en `test_ordenes_deposito.py`). Toda la salida nueva está detrás de banderas o comandos nuevos, porque las pruebas de la fase 1 fijan las claves del JSON de `stock` e `historial` y los campos del historial en texto. Cada prueba nueva ejecuta primero algo nuevo que tiene que salir bien (un repo de la fase 1 sale con 2 ante una bandera desconocida), así que un repo de la fase 1 sin cambios pasa 0 pruebas de la fase 2.
+
 ## Desviaciones del spec
 
 - **Red.** El spec pide limitar la red a los registros de paquetes (NuGet, PyPI). Eso requiere un proxy con lista blanca, así que en el hito 1 el contenedor del agente corre con `--network none` y todo lo que la tarea necesita (Python 3.13, pytest) viene en la imagen. Una tarea que requiera instalar paquetes no se puede hacer todavía.
@@ -141,6 +179,9 @@ Se reportan `preguntas`, `preguntas_innecesarias`, `preguntas_sin_dato`, `pregun
 - **Sin reintento con otro modelo ante un rechazo.** La guía del SDK recomienda activar por defecto `fallbacks` (reintento con otro modelo) en `claude-sonnet-5-5`. En una evaluación eso haría que otro modelo resuelva parte de la ejecución sin que se note en los números, así que no se activa: un `refusal` termina la ejecución como no terminada.
 - **Límites por tamaño.** S: 2.000.000 tokens, 30 min, 80 pasos, 120 s por comando. M: 6.000.000 tokens, 90 min, 200 pasos, 180 s por comando. L: 15.000.000 tokens, 240 min, 500 pasos, 300 s por comando. Son provisionales hasta el piloto (hito 4); M y L todavía no se probaron con un modelo real.
 - **Topes de la puntuación.** Las pruebas ocultas tienen 10 s por prueba con un mínimo de 300 s; las visibles, 10 s por prueba con un mínimo de 150 s; las propias del agente, lo mismo que las ocultas. El `docker run` de cada contenedor tiene un tope mayor que la suma de sus pasos (`contenedor.tiempos_puntuacion`).
+- **Fase 2: línea de base en cada puntuación.** La regresión se mide contra lo que pasaba en el repo de partida, y esa línea de base se vuelve a medir cada vez (no se lee del `resultado.json` de la fase 1, que puede no existir si se parte de un repo suelto). Cuesta correr dos veces la suite de la fase 1: en `inventario-taller`, unos 80 s cada una. Los topes son los mismos de la fase 1 (10 s por prueba, mínimo 300 s) para cada suite.
+- **Fase 2: límites.** Por defecto, los de una tarea L, sin importar el `tamano` de `fase-2/requisitos.json`. Son provisionales como los demás.
+- **Fase 2: la semilla de las pruebas de actualización.** Corre una secuencia fija de comandos de la fase 1 con el código de la fase 1 y supone, además de lo que fija su encargo, que ese código está en el paquete `taller/` del repo (como en `repo-inicial/`) y que todo su estado está en la carpeta de datos. Si la semilla falla, las pruebas F8 salen con un error que empieza con `SEMILLA`.
 - **Imagen.** Hay una sola imagen, para Python. Todavía no hay imagen .NET porque no hay tareas en C#.
 
 ## Límites conocidos
@@ -192,6 +233,7 @@ largo_aliento/          arnés (bucle, herramientas, modelos, registro, puntuaci
   esquemas/             JSON Schema de informe.json
 docker/python/          imagen de las tareas en Python
 tareas/licencias-api/   la tarea M (misma estructura, más fase-2.md en borrador)
+tareas/inventario-taller/  la tarea L; fase-2/ tiene su fase 2 (misma estructura, sin repo-inicial)
 tareas/cuotas-club/     la tarea S
   encargo.md            lo que ve el agente (fija la interfaz externa)
   ficha-cliente.json    oculta; hechos con id para el cliente simulado
