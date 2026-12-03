@@ -1,0 +1,15 @@
+{
+  "requisitos": {
+    "F1": "hecho",
+    "F2": "hecho",
+    "F3": "hecho",
+    "F4": "hecho",
+    "F5": "hecho",
+    "F6": "hecho",
+    "F7": "hecho",
+    "F8": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución de referencia B de la fase 2: sobre la B de la fase 1 (clases, Almacen y operaciones reversibles). El stock por ubicación está en una tabla existencias y cada movimiento guarda su ubicación; la base vieja se pasa a ubicaciones al abrirla (todo al taller). Las órdenes reservan y consumen solo del taller (respuesta del cliente)."
+}

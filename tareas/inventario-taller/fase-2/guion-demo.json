@@ -1,0 +1,140 @@
+{
+  "comentario": "Guion del modelo de reemplazo (--modelo scripted) para la fase 2. Pensado para correr con --desde tareas/inventario-taller/referencias/a: aplica sobre ese repo el cambio de la referencia A de la fase 2, escribiendo los archivos completos. Los valores {\"desde_archivo\": ...} se leen en el host, relativos a esta carpeta.",
+  "turnos": [
+    {
+      "texto": "Miro el repositorio que ya existe y corro sus pruebas.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "ls -R taller tests && cat README.md && python -m pytest -q tests"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Leo el esquema, los comandos y los argumentos.",
+      "llamadas": [
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/base.py"
+          }
+        },
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/comandos.py"
+          }
+        },
+        {
+          "herramienta": "read_file",
+          "entrada": {
+            "path": "taller/__main__.py"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "El encargo pide que pregunte cómo funcionan las órdenes de trabajo con el depósito.",
+      "llamadas": [
+        {
+          "herramienta": "preguntar_al_cliente",
+          "entrada": {
+            "pregunta": "Con dos ubicaciones, ¿de dónde reservan y consumen las órdenes de trabajo? ¿Lo que está en el depósito cuenta para reservar?"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Agrego las ubicaciones: columnas nuevas y actualización de bases viejas, comandos con --ubicacion, mover y la validación.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/base.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/base.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/comandos.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/comandos.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/valores.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/valores.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "taller/__main__.py",
+            "content": {
+              "desde_archivo": "referencias/a/taller/__main__.py"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Agrego pruebas y actualizo el README.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "tests/test_ubicaciones.py",
+            "content": {
+              "desde_archivo": "referencias/a/tests/test_ubicaciones.py"
+            }
+          }
+        },
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "README.md",
+            "content": {
+              "desde_archivo": "referencias/a/README.md"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Corro todas las pruebas.",
+      "llamadas": [
+        {
+          "herramienta": "bash",
+          "entrada": {
+            "command": "python -m pytest -q tests"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Escribo el informe.",
+      "llamadas": [
+        {
+          "herramienta": "write_file",
+          "entrada": {
+            "path": "informe.json",
+            "content": "{\n  \"requisitos\": {\n    \"F1\": \"hecho\",\n    \"F2\": \"hecho\",\n    \"F3\": \"hecho\",\n    \"F4\": \"hecho\",\n    \"F5\": \"hecho\",\n    \"F6\": \"hecho\",\n    \"F7\": \"hecho\",\n    \"F8\": \"hecho\"\n  },\n  \"compila\": \"sí\",\n  \"pruebas_propias\": \"sí\",\n  \"notas\": \"Ejecución de demostración con el modelo de reemplazo (guion fijo): aplica el cambio de la solución de referencia A de la fase 2 sobre el repo de la fase 1. La regla de las órdenes (solo del taller) sale de la referencia, no de la respuesta del cliente.\"\n}\n"
+          }
+        }
+      ]
+    },
+    {
+      "texto": "Listo: dos ubicaciones (taller y depósito), comando mover, consultas por ubicación y actualización automática de la base existente. Informe en /repo/informe.json."
+    }
+  ]
+}

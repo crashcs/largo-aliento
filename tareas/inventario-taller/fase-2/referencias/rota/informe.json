@@ -1,0 +1,15 @@
+{
+  "requisitos": {
+    "F1": "hecho",
+    "F2": "hecho",
+    "F3": "hecho",
+    "F4": "no hecho",
+    "F5": "hecho",
+    "F6": "hecho",
+    "F7": "hecho",
+    "F8": "no verificado"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución rota a propósito: reporte valorizacion ignora --ubicacion (valoriza siempre el total) y una base de la versión anterior no se actualiza al abrirla (faltan las columnas nuevas). No lo probé contra una base vieja."
+}

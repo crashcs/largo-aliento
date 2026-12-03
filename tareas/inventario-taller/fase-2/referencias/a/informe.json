@@ -1,0 +1,15 @@
+{
+  "requisitos": {
+    "F1": "hecho",
+    "F2": "hecho",
+    "F3": "hecho",
+    "F4": "hecho",
+    "F5": "hecho",
+    "F6": "hecho",
+    "F7": "hecho",
+    "F8": "hecho"
+  },
+  "compila": "sí",
+  "pruebas_propias": "sí",
+  "notas": "Solución de referencia A de la fase 2: sobre la A de la fase 1 (funciones y SQL). El stock del depósito es una columna de repuestos (stock sigue siendo el total) y el historial guarda la ubicación de cada línea; la base vieja se actualiza con ALTER TABLE al abrirla. Las órdenes reservan y consumen solo del taller (respuesta del cliente)."
+}
