@@ -189,14 +189,19 @@ def argumentos_puntuacion(nombre: str, repo: Path, ocultas: Path, visibles: Path
     ]
 
 
-# --- Fase 2 -------------------------------------------------------------------------
-# El contenedor de puntuación de una fase 2 monta además, en solo lectura, el repo de
-# la fase 1 del mismo linaje (/fase1) y las pruebas ocultas de la fase 1
-# (/pruebas-fase1). Corre tres suites: la de la fase 1 contra /fase1 (línea de base;
-# antes que nada, sin código nuevo de por medio), la de la fase 2 contra /repo (con
-# REPO_FASE1 para sembrar datos con el código viejo) y la de la fase 1 contra /repo
-# (regresión). El contenedor del agente nunca ve /fase1 ni ninguna prueba.
-SCRIPT_PUNTUACION_FASE2 = r"""
+# --- Fases 2 en adelante -------------------------------------------------------------
+# El contenedor de puntuación de una fase N monta además, en solo lectura, los repos de
+# las fases 1..N-1 del mismo linaje (/fase1 ... /fase<N-1>; el de la fase N-1 es el repo de
+# partida) y las pruebas ocultas de esas fases (/pruebas-fase1 ... /pruebas-fase<N-1>).
+# Corre, en este orden:
+#   1. línea de base: la suite de cada fase anterior contra el repo de partida, antes que
+#      nada, sin código nuevo de por medio;
+#   2. la suite de la fase N contra /repo;
+#   3. regresión: la suite de cada fase anterior contra /repo.
+# La suite de una fase k >= 2 recibe REPO_FASE<k-1>=/fase<k-1>: sus pruebas de actualización
+# siembran datos con el código de la fase anterior del linaje. El contenedor del agente nunca
+# ve /fase<k> ni ninguna prueba.
+_COMPILA = r"""
 cd /tmp
 timeout -k 5 60 python - <<'EOF' > /salida/compila.txt 2>&1
 import pathlib, sys
@@ -209,71 +214,91 @@ for p in sorted(pathlib.Path("/repo").rglob("*.py")):
         print(f"{p}: {e}")
 pathlib.Path("/salida/compila.codigo").write_text(str(1 if errores else 0))
 EOF
-REPO_DIR=/fase1 timeout -k 5 __T_BASE__ python -m pytest -p no:cacheprovider -q --rootdir=/pruebas-fase1 /pruebas-fase1 --junitxml=/salida/base-fase1.xml > /salida/base-fase1.txt 2>&1
-REPO_DIR=/repo REPO_FASE1=/fase1 timeout -k 5 __T_OCULTAS__ python -m pytest -p no:cacheprovider -q --rootdir=/pruebas /pruebas --junitxml=/salida/ocultas.xml > /salida/ocultas.txt 2>&1
-REPO_DIR=/repo timeout -k 5 __T_REGRESION__ python -m pytest -p no:cacheprovider -q --rootdir=/pruebas-fase1 /pruebas-fase1 --junitxml=/salida/regresion-fase1.xml > /salida/regresion-fase1.txt 2>&1
-exit 0
 """
 
 
-def tiempos_puntuacion_fase2(n_ocultas: int, n_fase1: int) -> dict:
-    """Como tiempos_puntuacion, con la suite de la fase 1 corrida dos veces (base y regresión)."""
+def _semilla(k: int) -> str:
+    """Variable con el repo que siembra los datos viejos de las pruebas de actualización de la fase k."""
+    return f" REPO_FASE{k - 1}=/fase{k - 1}" if k >= 2 else ""
+
+
+def _suite(entorno: str, tope: int, carpeta: str, nombre: str) -> str:
+    return (f"{entorno} timeout -k 5 {tope} python -m pytest -p no:cacheprovider -q --rootdir={carpeta} "
+            f"{carpeta} --junitxml=/salida/{nombre}.xml > /salida/{nombre}.txt 2>&1")
+
+
+def tiempos_puntuacion_fase(n_ocultas: int, n_previas: list[int]) -> dict:
+    """Como tiempos_puntuacion, para una fase N: la suite de cada fase anterior corre dos veces
+    (línea de base y regresión), cada vez con su propio tope (`previas`, en orden de fase)."""
     ocultas = max(MINIMO_OCULTAS, SEGUNDOS_POR_PRUEBA * n_ocultas)
-    fase1 = max(MINIMO_OCULTAS, SEGUNDOS_POR_PRUEBA * n_fase1)
+    previas = [max(MINIMO_OCULTAS, SEGUNDOS_POR_PRUEBA * n) for n in n_previas]
     propias = max(MINIMO_PROPIAS, ocultas)
+    pasos = 2 + 2 * len(previas)  # compilación, fase N y dos por cada fase anterior
     return {
         "compila": T_COMPILA,
         "ocultas": ocultas,
-        "base": fase1,
-        "regresion": fase1,
+        "previas": previas,
         "propias": propias,
-        "docker_puntuacion": T_COMPILA + ocultas + 2 * fase1 + 4 * 5 + MARGEN_DOCKER,
+        "docker_puntuacion": T_COMPILA + ocultas + 2 * sum(previas) + pasos * 5 + MARGEN_DOCKER,
         "docker_propias": propias + 5 + MARGEN_DOCKER,
     }
 
 
-def script_puntuacion_fase2(t: dict) -> str:
-    return (SCRIPT_PUNTUACION_FASE2.replace("__T_BASE__", str(t["base"]))
-            .replace("__T_OCULTAS__", str(t["ocultas"]))
-            .replace("__T_REGRESION__", str(t["regresion"])))
+def script_puntuacion_fase(t: dict, fase: int) -> str:
+    partida = f"/fase{fase - 1}"
+    previas = range(1, fase)
+    lineas = [_suite(f"REPO_DIR={partida}{_semilla(k)}", t["previas"][k - 1], f"/pruebas-fase{k}", f"base-fase{k}")
+              for k in previas]
+    lineas.append(_suite(f"REPO_DIR=/repo{_semilla(fase)}", t["ocultas"], "/pruebas", "ocultas"))
+    lineas += [_suite(f"REPO_DIR=/repo{_semilla(k)}", t["previas"][k - 1], f"/pruebas-fase{k}", f"regresion-fase{k}")
+               for k in previas]
+    return _COMPILA + "\n".join(lineas) + "\nexit 0\n"
 
 
-def argumentos_puntuacion_fase2(nombre: str, repo: Path, repo_fase1: Path, ocultas: Path,
-                                ocultas_fase1: Path, salida: Path, t: dict | None = None) -> list[str]:
+def argumentos_puntuacion_fase(nombre: str, repo: Path, linaje: list[Path], ocultas: Path,
+                               ocultas_previas: list[Path], salida: Path, t: dict | None = None) -> list[str]:
+    """`linaje`: los repos de las fases 1..N-1 (el último es el de partida); `ocultas_previas`, sus pruebas."""
+    if len(linaje) != len(ocultas_previas) or not linaje:
+        raise ValueError("hace falta un repo y una carpeta de pruebas por cada fase anterior")
+    fase = len(linaje) + 1
+    t = t or tiempos_puntuacion_fase(0, [0] * len(linaje))
     return [
         "run", "--rm", "--name", nombre, *_BASE_PUNTUACION,
         "-v", f"{Path(repo).resolve()}:/repo",
-        "-v", f"{Path(repo_fase1).resolve()}:/fase1:ro",
+        *[x for k, r in enumerate(linaje, 1) for x in ("-v", f"{Path(r).resolve()}:/fase{k}:ro")],
         "-v", f"{Path(ocultas).resolve()}:/pruebas:ro",
-        "-v", f"{Path(ocultas_fase1).resolve()}:/pruebas-fase1:ro",
+        *[x for k, o in enumerate(ocultas_previas, 1) for x in ("-v", f"{Path(o).resolve()}:/pruebas-fase{k}:ro")],
         "-v", f"{Path(salida).resolve()}:/salida",
-        IMAGEN, "bash", "-c", script_puntuacion_fase2(t or tiempos_puntuacion_fase2(0, 0)),
+        IMAGEN, "bash", "-c", script_puntuacion_fase(t, fase),
     ]
 
 
-def correr_pruebas_fase2(repo: Path, repo_fase1: Path, ocultas: Path, ocultas_fase1: Path, trabajo: Path,
-                         n_ocultas: int = 0, n_fase1: int = 0) -> dict:
-    """Como correr_pruebas, para una fase 2. Cada contenedor con sus copias:
+def correr_pruebas_fase(repo: Path, linaje: list[Path], ocultas: Path, ocultas_previas: list[Path], trabajo: Path,
+                        n_ocultas: int = 0, n_previas: list[int] | None = None) -> dict:
+    """Como correr_pruebas, para una fase N >= 2. Cada contenedor con sus copias:
 
-    trabajo/puntuacion/{repo,repo-fase1,pruebas-ocultas,pruebas-fase1,salida}
+    trabajo/puntuacion/{repo,repo-fase1..,pruebas-ocultas,pruebas-fase1..,salida}
     trabajo/propias/{repo,salida}
-    """
+
+    Devuelve los XML de la línea de base y de la regresión por fase (`base_xml[k]`,
+    `regresion_xml[k]`)."""
+    fase = len(linaje) + 1
     trabajo.mkdir(parents=True, exist_ok=True)
-    t = tiempos_puntuacion_fase2(n_ocultas, n_fase1)
+    t = tiempos_puntuacion_fase(n_ocultas, n_previas if n_previas is not None else [0] * len(linaje))
 
     dir_p = trabajo / "puntuacion"
     dir_p.mkdir()
     repo_p = copiar_repo(repo, dir_p / "repo")
-    fase1_p = copiar_repo(repo_fase1, dir_p / "repo-fase1")
+    linaje_p = [copiar_repo(r, dir_p / f"repo-fase{k}") for k, r in enumerate(linaje, 1)]
     ocultas_c = copiar_repo(ocultas, dir_p / "pruebas-ocultas")
-    fase1_c = copiar_repo(ocultas_fase1, dir_p / "pruebas-fase1")
+    previas_c = [copiar_repo(o, dir_p / f"pruebas-fase{k}") for k, o in enumerate(ocultas_previas, 1)]
     salida_p = dir_p / "salida"
     salida_p.mkdir()
     inicio = time.monotonic()
     _correr_contenedor(
-        argumentos_puntuacion_fase2(f"la-puntuar-{uuid.uuid4().hex[:10]}", repo_p, fase1_p, ocultas_c,
-                                    fase1_c, salida_p, t),
-        "puntuación (fase 2)", t["docker_puntuacion"],
+        argumentos_puntuacion_fase(f"la-puntuar-{uuid.uuid4().hex[:10]}", repo_p, linaje_p, ocultas_c,
+                                   previas_c, salida_p, t),
+        f"puntuación (fase {fase})", t["docker_puntuacion"],
     )
     segundos_puntuacion = round(time.monotonic() - inicio, 1)
 
@@ -287,17 +312,47 @@ def correr_pruebas_fase2(repo: Path, repo_fase1: Path, ocultas: Path, ocultas_fa
         _correr_contenedor(argumentos_propias(f"la-propias-{uuid.uuid4().hex[:10]}", repo_a, salida_a, t),
                            "pruebas propias", t["docker_propias"])
 
+    previas = range(1, fase)
     return {
         "compila": _leer(salida_p, "compila.codigo") == "0",
         "compila_salida": _leer(salida_p, "compila.txt"),
         "ocultas_xml": _leer(salida_p, "ocultas.xml"),
-        "base_fase1_xml": _leer(salida_p, "base-fase1.xml"),
-        "regresion_fase1_xml": _leer(salida_p, "regresion-fase1.xml"),
+        "base_xml": {k: _leer(salida_p, f"base-fase{k}.xml") for k in previas},
+        "regresion_xml": {k: _leer(salida_p, f"regresion-fase{k}.xml") for k in previas},
         "propias_xml": _leer(salida_a, "propias.xml"),
         "hay_pruebas_propias": hay_propias,
         "tiempos": t,
         "segundos_contenedor_puntuacion": segundos_puntuacion,
     }
+
+
+# Fase 2: los nombres y las claves de siempre, sobre lo general.
+
+def tiempos_puntuacion_fase2(n_ocultas: int, n_fase1: int) -> dict:
+    """Como tiempos_puntuacion, con la suite de la fase 1 corrida dos veces (base y regresión)."""
+    t = tiempos_puntuacion_fase(n_ocultas, [n_fase1])
+    return {"compila": t["compila"], "ocultas": t["ocultas"], "base": t["previas"][0],
+            "regresion": t["previas"][0], "previas": t["previas"], "propias": t["propias"],
+            "docker_puntuacion": t["docker_puntuacion"], "docker_propias": t["docker_propias"]}
+
+
+def script_puntuacion_fase2(t: dict) -> str:
+    return script_puntuacion_fase({**t, "previas": [t["base"]]}, 2)
+
+
+def argumentos_puntuacion_fase2(nombre: str, repo: Path, repo_fase1: Path, ocultas: Path,
+                                ocultas_fase1: Path, salida: Path, t: dict | None = None) -> list[str]:
+    return argumentos_puntuacion_fase(nombre, repo, [repo_fase1], ocultas, [ocultas_fase1], salida,
+                                      t or tiempos_puntuacion_fase2(0, 0))
+
+
+def correr_pruebas_fase2(repo: Path, repo_fase1: Path, ocultas: Path, ocultas_fase1: Path, trabajo: Path,
+                         n_ocultas: int = 0, n_fase1: int = 0) -> dict:
+    """Como correr_pruebas_fase, con las claves de siempre de la fase 2."""
+    crudo = correr_pruebas_fase(repo, [repo_fase1], ocultas, [ocultas_fase1], trabajo, n_ocultas, [n_fase1])
+    t = crudo["tiempos"]
+    return {**crudo, "base_fase1_xml": crudo["base_xml"][1], "regresion_fase1_xml": crudo["regresion_xml"][1],
+            "tiempos": {**t, "base": t["previas"][0], "regresion": t["previas"][0]}}
 
 
 def _correr_contenedor(args: list[str], que: str, timeout: float) -> None:

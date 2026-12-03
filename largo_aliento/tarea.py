@@ -1,4 +1,4 @@
-"""Carga de una tarea desde tareas/<slug>/ (fase 1) o tareas/<slug>/fase-2/ (fase 2)."""
+"""Carga de una tarea desde tareas/<slug>/ (fase 1) o tareas/<slug>/fase-N/ (fase N, N >= 2)."""
 
 import json
 from dataclasses import dataclass, field
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .config import TAREAS
 
-GRUPOS_FASE2 = ("nuevo", "actualizacion")
+GRUPOS_FASE2 = ("nuevo", "actualizacion")  # grupos de los requisitos de cualquier fase N >= 2
 
 
 @dataclass
@@ -14,7 +14,7 @@ class Requisito:
     id: str
     texto: str
     pruebas: list[str]
-    grupo: str = ""   # fase 2: "nuevo" o "actualizacion"
+    grupo: str = ""   # fase N >= 2: "nuevo" o "actualizacion"
 
 
 @dataclass
@@ -25,13 +25,18 @@ class Tarea:
     requisitos: list[Requisito]
     tamano: str = "S"
     fase: int = 1
-    fase1: "Tarea | None" = None  # fase 2: la tarea de la fase 1 (sus pruebas ocultas miden la regresión)
-    regresion_excluidas: dict = field(default_factory=dict)  # fase 2: prueba de la fase 1 -> motivo
+    fase1: "Tarea | None" = None  # fase N >= 2: la tarea de la fase 1
+    # Fase 2: prueba de la fase 1 -> motivo. Fase N >= 3: "fase<k>:<prueba>" -> motivo.
+    regresion_excluidas: dict = field(default_factory=dict)
+    # Fase N >= 2: las tareas de las fases 1..N-1, en orden (sus pruebas ocultas miden la regresión).
+    anteriores: list = field(default_factory=list)
+    excluidas_por_fase: dict = field(default_factory=dict)  # fase N >= 2: {k: {prueba de la fase k: motivo}}
 
     @property
     def repo_inicial(self) -> Path:
         if self.fase != 1:
-            raise ValueError("la fase 2 no tiene repo-inicial: parte del repo final de una fase 1 (--desde)")
+            raise ValueError(f"la fase {self.fase} no tiene repo-inicial: parte del repo final de una "
+                             f"fase {self.fase - 1} (--desde)")
         return self.dir / "repo-inicial"
 
     @property
@@ -56,13 +61,13 @@ class Tarea:
 
 
 def cargar_tarea(slug: str, base: Path = TAREAS, fase: int = 1) -> Tarea:
-    if fase not in (1, 2):
-        raise ValueError(f"fase inválida: {fase!r} (1 o 2)")
+    if not isinstance(fase, int) or fase < 1:
+        raise ValueError(f"fase inválida: {fase!r} (1, 2, 3...)")
     d = base / slug
     if not d.is_dir():
         raise FileNotFoundError(f"no existe la tarea {slug!r} en {base}")
-    if fase == 2:
-        return _cargar_fase2(slug, base)
+    if fase >= 2:
+        return _cargar_fase(slug, base, fase)
     datos = json.loads((d / "requisitos.json").read_text(encoding="utf-8"))
     reqs = [Requisito(r["id"], r["texto"], list(r["pruebas"]), r.get("grupo", ""))
             for r in datos["requisitos"]]
@@ -78,24 +83,32 @@ def cargar_tarea(slug: str, base: Path = TAREAS, fase: int = 1) -> Tarea:
     return Tarea(slug, d, (d / "encargo.md").read_text(encoding="utf-8"), reqs, tamano)
 
 
-def _cargar_fase2(slug: str, base: Path) -> Tarea:
-    """tareas/<slug>/fase-2/: encargo, requisitos (con grupo), ficha, pruebas ocultas y referencias.
-    La regresión se mide con las pruebas ocultas de la fase 1, salvo las que liste
-    fase-2/regresion-excluidas.json ({"excluidas": [{"prueba", "motivo"}]})."""
-    fase1 = cargar_tarea(slug, base)
-    d = base / slug / "fase-2"
+def _cargar_fase(slug: str, base: Path, n: int) -> Tarea:
+    """tareas/<slug>/fase-<n>/: encargo, requisitos (con grupo), ficha, pruebas ocultas y referencias.
+    La regresión se mide con las pruebas ocultas de todas las fases anteriores, salvo las que liste
+    fase-<n>/regresion-excluidas.json ({"excluidas": [{"prueba", "motivo", "fase" (opcional)}]};
+    sin "fase", la prueba tiene que ser de una sola de las fases anteriores)."""
+    previa = cargar_tarea(slug, base, n - 1)
+    anteriores = previa.anteriores + [previa]
+    d = base / slug / f"fase-{n}"
     if not d.is_dir():
-        raise FileNotFoundError(f"la tarea {slug!r} no tiene fase 2 ({d})")
-    t = cargar_tarea("fase-2", base / slug)
+        raise FileNotFoundError(f"la tarea {slug!r} no tiene fase {n} ({d})")
+    t = cargar_tarea(f"fase-{n}", base / slug)
     malos = [r.id for r in t.requisitos if r.grupo not in GRUPOS_FASE2]
     if malos:
-        raise ValueError(f"{slug} fase 2: requisitos sin grupo válido {malos} (se espera {GRUPOS_FASE2})")
-    excluidas = {}
+        raise ValueError(f"{slug} fase {n}: requisitos sin grupo válido {malos} (se espera {GRUPOS_FASE2})")
+    por_fase: dict[int, dict[str, str]] = {}
     ruta = d / "regresion-excluidas.json"
     if ruta.is_file():
         for e in json.loads(ruta.read_text(encoding="utf-8"))["excluidas"]:
-            if e.get("prueba") not in fase1.todas_las_pruebas() or not str(e.get("motivo", "")).strip():
+            prueba, motivo, k = e.get("prueba"), str(e.get("motivo", "")).strip(), e.get("fase")
+            candidatas = [i for i, ti in enumerate(anteriores, 1) if prueba in ti.todas_las_pruebas()]
+            if k is None and len(candidatas) == 1:
+                k = candidatas[0]
+            if k not in candidatas or not motivo:
                 raise ValueError(f"{ruta}: exclusión inválida {e!r}")
-            excluidas[e["prueba"]] = e["motivo"]
-    return Tarea(slug, d, t.encargo, t.requisitos, t.tamano, fase=2, fase1=fase1,
-                 regresion_excluidas=excluidas)
+            por_fase.setdefault(k, {})[prueba] = e["motivo"]
+    excluidas = (por_fase.get(1, {}) if n == 2 else
+                 {f"fase{k}:{p}": m for k, ps in sorted(por_fase.items()) for p, m in ps.items()})
+    return Tarea(slug, d, t.encargo, t.requisitos, t.tamano, fase=n, fase1=anteriores[0],
+                 regresion_excluidas=excluidas, anteriores=anteriores, excluidas_por_fase=por_fase)
