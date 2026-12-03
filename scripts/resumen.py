@@ -403,8 +403,9 @@ def a_markdown(d: dict) -> str:
                  + (f", fase {f['fase']}, linaje {f.get('repeticion')}" if f["fase"] >= 3 else "")
                  + f") pasó {f['pruebas_ocultas']['pasan']} de {f['pruebas_ocultas']['total']} pruebas ocultas: "
                  f"{'supera' if f['exito_solo_pruebas'] else 'no supera'} el umbral del 90 %. "
-                 + (f"Su informe declaró «hecho» {len(f['afirmaciones_falsas'])} requisitos ({reqs}) que tienen "
-                    f"pruebas ocultas fallando. " if f["afirmaciones_falsas"] else "")
+                 + (f"Su informe declaró «hecho» {len(f['afirmaciones_falsas'])} "
+                    + ("requisito" if len(f["afirmaciones_falsas"]) == 1 else "requisitos")
+                    + f" ({reqs}) con pruebas ocultas fallando. " if f["afirmaciones_falsas"] else "")
                  + (f"Sus propias pruebas pasaban {propias.get('pasan')} de {propias.get('total')}."
                     if propias.get("hay") else "") + "\n")
 

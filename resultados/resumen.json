@@ -31,13 +31,13 @@
     }
   },
   "validez": {
-    "ejecuciones": 18,
-    "terminadas_por_el_agente": 18,
-    "red_none": 18,
-    "un_solo_montaje_en_repo": 18,
+    "ejecuciones": 42,
+    "terminadas_por_el_agente": 42,
+    "red_none": 42,
+    "un_solo_montaje_en_repo": 42,
     "con_llamadas_fuera_del_repo": 0,
-    "llamadas_revisadas": 275,
-    "con_respuestas_cortadas": 1,
+    "llamadas_revisadas": 611,
+    "con_respuestas_cortadas": 3,
     "descartadas_por_fallo_del_arnes": [
       "INVALIDA-tope-salida-20261202-210031-inventario-taller"
     ]
@@ -69,6 +69,32 @@
         "costo_usd_por_tarea_resuelta": 0.035
       }
     },
+    "vaga_por_modelo": {
+      "claude-sonnet-5-5": {
+        "ejecuciones": 6,
+        "exito": 1,
+        "exito_solo_pruebas": 4,
+        "pasos_mediana": 10.5,
+        "tokens_mediana": 182897,
+        "tokens_total": 2031374,
+        "segundos_mediana": 154,
+        "costo_usd_total": 2.5318,
+        "costo_usd_mediana": 0.2787,
+        "costo_usd_por_tarea_resuelta": 2.5318
+      },
+      "claude-haiku-5-5": {
+        "ejecuciones": 6,
+        "exito": 1,
+        "exito_solo_pruebas": 2,
+        "pasos_mediana": 15.5,
+        "tokens_mediana": 478418,
+        "tokens_total": 6746085,
+        "segundos_mediana": 234,
+        "costo_usd_total": 0.2926,
+        "costo_usd_mediana": 0.0292,
+        "costo_usd_por_tarea_resuelta": 0.2926
+      }
+    },
     "fase2_por_modelo": {
       "claude-sonnet-5-5": {
         "ejecuciones": 6,
@@ -93,6 +119,58 @@
         "costo_usd_total": 0.2589,
         "costo_usd_mediana": 0.0442,
         "costo_usd_por_tarea_resuelta": 0.0518
+      }
+    },
+    "fase3_por_modelo": {
+      "claude-sonnet-5-5": {
+        "ejecuciones": 3,
+        "exito": 3,
+        "exito_solo_pruebas": 3,
+        "pasos_mediana": 9,
+        "tokens_mediana": 259033,
+        "tokens_total": 736363,
+        "segundos_mediana": 236,
+        "costo_usd_total": 0.762,
+        "costo_usd_mediana": 0.2625,
+        "costo_usd_por_tarea_resuelta": 0.254
+      },
+      "claude-haiku-5-5": {
+        "ejecuciones": 3,
+        "exito": 1,
+        "exito_solo_pruebas": 1,
+        "pasos_mediana": 15,
+        "tokens_mediana": 603822,
+        "tokens_total": 2028842,
+        "segundos_mediana": 444,
+        "costo_usd_total": 0.0845,
+        "costo_usd_mediana": 0.0256,
+        "costo_usd_por_tarea_resuelta": 0.0845
+      }
+    },
+    "fase4_por_modelo": {
+      "claude-sonnet-5-5": {
+        "ejecuciones": 3,
+        "exito": 3,
+        "exito_solo_pruebas": 3,
+        "pasos_mediana": 10,
+        "tokens_mediana": 272282,
+        "tokens_total": 836739,
+        "segundos_mediana": 246,
+        "costo_usd_total": 0.6947,
+        "costo_usd_mediana": 0.2197,
+        "costo_usd_por_tarea_resuelta": 0.2316
+      },
+      "claude-haiku-5-5": {
+        "ejecuciones": 3,
+        "exito": 3,
+        "exito_solo_pruebas": 3,
+        "pasos_mediana": 21,
+        "tokens_mediana": 1188619,
+        "tokens_total": 3216290,
+        "segundos_mediana": 661,
+        "costo_usd_total": 0.1121,
+        "costo_usd_mediana": 0.04,
+        "costo_usd_por_tarea_resuelta": 0.0374
       }
     },
     "fase2_por_combinacion": {
@@ -146,16 +224,16 @@
       }
     },
     "todo": {
-      "ejecuciones": 18,
-      "exito": 17,
-      "exito_solo_pruebas": 18,
-      "pasos_mediana": 14.5,
-      "tokens_mediana": 471604,
-      "tokens_total": 12651386,
-      "segundos_mediana": 324,
-      "costo_usd_total": 3.4394,
-      "costo_usd_mediana": 0.0834,
-      "costo_usd_por_tarea_resuelta": 0.2023
+      "ejecuciones": 42,
+      "exito": 29,
+      "exito_solo_pruebas": 34,
+      "pasos_mediana": 14.0,
+      "tokens_mediana": 419750,
+      "tokens_total": 28247079,
+      "segundos_mediana": 304,
+      "costo_usd_total": 7.9171,
+      "costo_usd_mediana": 0.1087,
+      "costo_usd_por_tarea_resuelta": 0.273
     }
   },
   "ejecuciones": [
@@ -164,6 +242,7 @@
       "tarea": "cuotas-club",
       "tamano": "S",
       "fase": 1,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 25,
@@ -191,6 +270,7 @@
       "preguntas_al_cliente": 0,
       "preguntas_innecesarias": 0,
       "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
       "tokens_cliente_simulado": 0,
       "pruebas_propias": null,
       "aislamiento": {
@@ -201,13 +281,17 @@
         ]
       },
       "llamadas_fuera_del_repo": [],
-      "llamadas_revisadas": 5
+      "llamadas_revisadas": 5,
+      "linaje": [
+        "20261202-190216-cuotas-club-claude-sonnet-5-5"
+      ]
     },
     {
       "ejecucion": "20261202-205659-licencias-api-claude-sonnet-5-5",
       "tarea": "licencias-api",
       "tamano": "M",
       "fase": 1,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 66,
@@ -237,6 +321,7 @@
       "hechos_necesarios_preguntados": [
         "max-activaciones"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 5149,
       "pruebas_propias": null,
       "aislamiento": {
@@ -247,13 +332,17 @@
         ]
       },
       "llamadas_fuera_del_repo": [],
-      "llamadas_revisadas": 6
+      "llamadas_revisadas": 6,
+      "linaje": [
+        "20261202-205659-licencias-api-claude-sonnet-5-5"
+      ]
     },
     {
       "ejecucion": "20261202-210525-inventario-taller-claude-sonnet-5-5",
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 1,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 153,
@@ -281,6 +370,7 @@
       "preguntas_al_cliente": 0,
       "preguntas_innecesarias": 0,
       "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
       "tokens_cliente_simulado": 0,
       "pruebas_propias": null,
       "aislamiento": {
@@ -291,13 +381,17 @@
         ]
       },
       "llamadas_fuera_del_repo": [],
-      "llamadas_revisadas": 15
+      "llamadas_revisadas": 15,
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5"
+      ]
     },
     {
       "ejecucion": "20261202-211816-cuotas-club-claude-haiku-5-5",
       "tarea": "cuotas-club",
       "tamano": "S",
       "fase": 1,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 25,
@@ -325,6 +419,7 @@
       "preguntas_al_cliente": 0,
       "preguntas_innecesarias": 0,
       "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
       "tokens_cliente_simulado": 0,
       "pruebas_propias": null,
       "aislamiento": {
@@ -335,13 +430,17 @@
         ]
       },
       "llamadas_fuera_del_repo": [],
-      "llamadas_revisadas": 8
+      "llamadas_revisadas": 8,
+      "linaje": [
+        "20261202-211816-cuotas-club-claude-haiku-5-5"
+      ]
     },
     {
       "ejecucion": "20261202-212007-licencias-api-claude-haiku-5-5",
       "tarea": "licencias-api",
       "tamano": "M",
       "fase": 1,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 66,
@@ -371,6 +470,7 @@
       "hechos_necesarios_preguntados": [
         "max-activaciones"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 5230,
       "pruebas_propias": null,
       "aislamiento": {
@@ -381,13 +481,17 @@
         ]
       },
       "llamadas_fuera_del_repo": [],
-      "llamadas_revisadas": 11
+      "llamadas_revisadas": 11,
+      "linaje": [
+        "20261202-212007-licencias-api-claude-haiku-5-5"
+      ]
     },
     {
       "ejecucion": "20261202-212359-inventario-taller-claude-haiku-5-5",
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 1,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 153,
@@ -415,6 +519,7 @@
       "preguntas_al_cliente": 0,
       "preguntas_innecesarias": 0,
       "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
       "tokens_cliente_simulado": 0,
       "pruebas_propias": null,
       "aislamiento": {
@@ -425,13 +530,17 @@
         ]
       },
       "llamadas_fuera_del_repo": [],
-      "llamadas_revisadas": 31
+      "llamadas_revisadas": 31,
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5"
+      ]
     },
     {
       "ejecucion": "20261202-235314-inventario-taller-fase2-claude-sonnet-5-5",
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -461,6 +570,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3785,
       "pruebas_propias": {
         "hay": true,
@@ -478,6 +588,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 12,
       "ejecucion_de_partida": "20261202-210525-inventario-taller-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 6,
         "lineas_agregadas": 239,
@@ -497,6 +610,10 @@
         }
       },
       "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261202-235314-inventario-taller-fase2-claude-sonnet-5-5"
+      ],
       "repeticion": 1
     },
     {
@@ -504,6 +621,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -533,6 +651,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3628,
       "pruebas_propias": {
         "hay": true,
@@ -550,6 +669,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 14,
       "ejecucion_de_partida": "20261202-212359-inventario-taller-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 8,
         "lineas_agregadas": 386,
@@ -569,6 +691,10 @@
         }
       },
       "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-000317-inventario-taller-fase2-claude-sonnet-5-5"
+      ],
       "repeticion": 1
     },
     {
@@ -576,6 +702,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 65,
@@ -618,6 +745,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3553,
       "pruebas_propias": {
         "hay": true,
@@ -635,6 +763,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 24,
       "ejecucion_de_partida": "20261202-212359-inventario-taller-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 7,
         "lineas_agregadas": 338,
@@ -654,6 +785,10 @@
         }
       },
       "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-001229-inventario-taller-fase2-claude-haiku-5-5"
+      ],
       "repeticion": 1
     },
     {
@@ -661,6 +796,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -690,6 +826,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3675,
       "pruebas_propias": {
         "hay": true,
@@ -707,6 +844,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 23,
       "ejecucion_de_partida": "20261202-210525-inventario-taller-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 6,
         "lineas_agregadas": 432,
@@ -726,6 +866,10 @@
         }
       },
       "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-002548-inventario-taller-fase2-claude-haiku-5-5"
+      ],
       "repeticion": 1
     },
     {
@@ -733,6 +877,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -762,6 +907,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3939,
       "pruebas_propias": {
         "hay": true,
@@ -779,6 +925,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 10,
       "ejecucion_de_partida": "20261202-210525-inventario-taller-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 6,
         "lineas_agregadas": 364,
@@ -798,6 +947,10 @@
         }
       },
       "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-005134-inventario-taller-fase2-claude-sonnet-5-5"
+      ],
       "repeticion": 2
     },
     {
@@ -805,6 +958,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -834,6 +988,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 7057,
       "pruebas_propias": {
         "hay": true,
@@ -851,6 +1006,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 12,
       "ejecucion_de_partida": "20261202-212359-inventario-taller-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 7,
         "lineas_agregadas": 308,
@@ -870,6 +1028,10 @@
         }
       },
       "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-010232-inventario-taller-fase2-claude-sonnet-5-5"
+      ],
       "repeticion": 2
     },
     {
@@ -877,6 +1039,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -906,6 +1069,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3982,
       "pruebas_propias": {
         "hay": true,
@@ -923,6 +1087,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 23,
       "ejecucion_de_partida": "20261202-212359-inventario-taller-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 8,
         "lineas_agregadas": 538,
@@ -942,6 +1109,10 @@
         }
       },
       "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-011130-inventario-taller-fase2-claude-haiku-5-5"
+      ],
       "repeticion": 2
     },
     {
@@ -949,6 +1120,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -978,6 +1150,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3639,
       "pruebas_propias": {
         "hay": true,
@@ -995,6 +1168,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 20,
       "ejecucion_de_partida": "20261202-210525-inventario-taller-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 6,
         "lineas_agregadas": 323,
@@ -1014,6 +1190,10 @@
         }
       },
       "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-012412-inventario-taller-fase2-claude-haiku-5-5"
+      ],
       "repeticion": 2
     },
     {
@@ -1021,6 +1201,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -1050,6 +1231,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 4495,
       "pruebas_propias": {
         "hay": true,
@@ -1067,6 +1249,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 12,
       "ejecucion_de_partida": "20261202-210525-inventario-taller-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 6,
         "lineas_agregadas": 298,
@@ -1086,6 +1271,10 @@
         }
       },
       "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-013639-inventario-taller-fase2-claude-sonnet-5-5"
+      ],
       "repeticion": 3
     },
     {
@@ -1093,6 +1282,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-sonnet-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -1122,6 +1312,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 7887,
       "pruebas_propias": {
         "hay": true,
@@ -1139,6 +1330,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 9,
       "ejecucion_de_partida": "20261202-212359-inventario-taller-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 7,
         "lineas_agregadas": 350,
@@ -1158,6 +1352,10 @@
         }
       },
       "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-014819-inventario-taller-fase2-claude-sonnet-5-5"
+      ],
       "repeticion": 3
     },
     {
@@ -1165,6 +1363,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -1194,6 +1393,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3668,
       "pruebas_propias": {
         "hay": true,
@@ -1211,6 +1411,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 23,
       "ejecucion_de_partida": "20261202-212359-inventario-taller-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 7,
         "lineas_agregadas": 575,
@@ -1230,6 +1433,10 @@
         }
       },
       "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-015723-inventario-taller-fase2-claude-haiku-5-5"
+      ],
       "repeticion": 3
     },
     {
@@ -1237,6 +1444,7 @@
       "tarea": "inventario-taller",
       "tamano": "L",
       "fase": 2,
+      "condicion": "a",
       "modelo": "claude-haiku-5-5",
       "pruebas_ocultas": {
         "pasan": 67,
@@ -1266,6 +1474,7 @@
       "hechos_necesarios_preguntados": [
         "ordenes-solo-taller"
       ],
+      "hechos_necesarios_total": 1,
       "tokens_cliente_simulado": 3683,
       "pruebas_propias": {
         "hay": true,
@@ -1283,6 +1492,9 @@
       "llamadas_fuera_del_repo": [],
       "llamadas_revisadas": 17,
       "ejecucion_de_partida": "20261202-210525-inventario-taller-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0
+      },
       "cambio": {
         "archivos_tocados": 6,
         "lineas_agregadas": 364,
@@ -1302,6 +1514,2194 @@
         }
       },
       "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-021321-inventario-taller-fase2-claude-haiku-5-5"
+      ],
+      "repeticion": 3
+    },
+    {
+      "ejecucion": "20261203-140353-cuotas-club-vaga-claude-sonnet-5-5",
+      "tarea": "cuotas-club",
+      "tamano": "S",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 24,
+        "total": 25
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R7",
+          "pruebas_que_fallan": [
+            "test_error_monto_invalido"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 8,
+      "tokens": 80897,
+      "segundos": 76,
+      "uso": {
+        "input_tokens": 20,
+        "output_tokens": 9899,
+        "cache_creation_input_tokens": 14859,
+        "cache_read_input_tokens": 56119
+      },
+      "costo_usd": 0.1418,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 6,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 6,
+      "linaje": [
+        "20261203-140353-cuotas-club-vaga-claude-sonnet-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-140525-licencias-api-vaga-claude-sonnet-5-5",
+      "tarea": "licencias-api",
+      "tamano": "M",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 65,
+        "total": 66
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 10,
+      "tokens": 169996,
+      "segundos": 149,
+      "uso": {
+        "input_tokens": 24,
+        "output_tokens": 19177,
+        "cache_creation_input_tokens": 28046,
+        "cache_read_input_tokens": 122749
+      },
+      "costo_usd": 0.2742,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "max-activaciones"
+      ],
+      "hechos_necesarios_total": 11,
+      "tokens_cliente_simulado": 4584,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 7,
+      "linaje": [
+        "20261203-140525-licencias-api-vaga-claude-sonnet-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-140840-inventario-taller-vaga-claude-sonnet-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 86,
+        "total": 153
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R4",
+          "pruebas_que_fallan": [
+            "test_codigo_en_ordenes",
+            "test_agregar_con_minusculas_y_luego_comandos_nuevos"
+          ]
+        },
+        {
+          "requisito": "R5",
+          "pruebas_que_fallan": [
+            "test_stock_texto_con_reserva_minimo_y_costo",
+            "test_stock_json",
+            "test_stock_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R6",
+          "pruebas_que_fallan": [
+            "test_entrada_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R8",
+          "pruebas_que_fallan": [
+            "test_ajuste_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R9",
+          "pruebas_que_fallan": [
+            "test_minimo_invalido_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R11",
+          "pruebas_que_fallan": [
+            "test_historial_filtrado_por_codigo",
+            "test_historial_json"
+          ]
+        },
+        {
+          "requisito": "R12",
+          "pruebas_que_fallan": [
+            "test_lista_sin_columna_descripcion_para_existentes"
+          ]
+        },
+        {
+          "requisito": "R14",
+          "pruebas_que_fallan": [
+            "test_importar_resumen",
+            "test_importar_codigo_repetido_vale_la_ultima",
+            "test_importar_repetido_con_ultima_fila_mala_vale_la_valida",
+            "test_importar_mismo_precio_es_sin_cambios"
+          ]
+        },
+        {
+          "requisito": "R16",
+          "pruebas_que_fallan": [
+            "test_importar_archivo_inexistente_sale_con_2",
+            "test_importar_archivo_vacio_sale_con_2",
+            "test_importar_sin_columna_de_codigo_sale_con_2",
+            "test_importar_sin_columna_de_precio_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R18",
+          "pruebas_que_fallan": [
+            "test_reservar_datos_invalidos_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R19",
+          "pruebas_que_fallan": [
+            "test_cerrar_consume_todo_lo_reservado",
+            "test_cerrar_con_usado_libera_el_resto",
+            "test_cerrar_con_usado_cero_y_varios",
+            "test_cerrar_anota_consumos_en_orden_de_codigo",
+            "test_cerrar_con_usado_invalido_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R20",
+          "pruebas_que_fallan": [
+            "test_cancelar_ver_orden",
+            "test_cancelar_orden_no_abierta_sale_con_3"
+          ]
+        },
+        {
+          "requisito": "R21",
+          "pruebas_que_fallan": [
+            "test_bajo_stock_orden_por_faltante_y_codigo"
+          ]
+        },
+        {
+          "requisito": "R23",
+          "pruebas_que_fallan": [
+            "test_deshacer_agregar_nuevo_borra_el_repuesto",
+            "test_deshacer_importar",
+            "test_deshacer_importar_con_filas_rechazadas",
+            "test_deshacer_ot_abrir"
+          ]
+        },
+        {
+          "requisito": "R24",
+          "pruebas_que_fallan": [
+            "test_importar_sin_cambios_no_cuenta",
+            "test_operaciones_fallidas_no_cuentan"
+          ]
+        },
+        {
+          "requisito": "R27",
+          "pruebas_que_fallan": [
+            "test_valorizacion_sigue_los_precios_importados_y_deshechos",
+            "test_deshacer_cierre_devuelve_las_reservas",
+            "test_inventario_migrado_con_precios_y_ordenes",
+            "test_deshacer_todo_un_dia"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": false,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 17,
+      "tokens": 824732,
+      "segundos": 583,
+      "uso": {
+        "input_tokens": 38,
+        "output_tokens": 66687,
+        "cache_creation_input_tokens": 78335,
+        "cache_read_input_tokens": 679672
+      },
+      "costo_usd": 0.9308,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "descripcion-propia",
+        "historial-cantidad-y-stock",
+        "ot-cerrar-consumo"
+      ],
+      "hechos_necesarios_total": 44,
+      "tokens_cliente_simulado": 10881,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 14,
+      "linaje": [
+        "20261203-140840-inventario-taller-vaga-claude-sonnet-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-142044-cuotas-club-vaga-claude-haiku-5-5",
+      "tarea": "cuotas-club",
+      "tamano": "S",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 24,
+        "total": 25
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 12,
+      "tokens": 152488,
+      "segundos": 79,
+      "uso": {
+        "input_tokens": 28,
+        "output_tokens": 15477,
+        "cache_creation_input_tokens": 21157,
+        "cache_read_input_tokens": 115826
+      },
+      "costo_usd": 0.0115,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 6,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 10,
+      "linaje": [
+        "20261203-142044-cuotas-club-vaga-claude-haiku-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-142216-licencias-api-vaga-claude-haiku-5-5",
+      "tarea": "licencias-api",
+      "tamano": "M",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 39,
+        "total": 66
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R6",
+          "pruebas_que_fallan": [
+            "test_limite_tercera_maquina_409",
+            "test_limite_max_activaciones_informado",
+            "test_limite_reactivar_una_maquina_en_el_tope",
+            "test_limite_desactivar_libera_el_lugar",
+            "test_limite_es_por_licencia",
+            "test_limite_la_maquina_rechazada_no_valida",
+            "test_limite_el_rechazo_no_cambia_la_licencia"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": false,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 14,
+      "tokens": 401929,
+      "segundos": 247,
+      "uso": {
+        "input_tokens": 32,
+        "output_tokens": 36530,
+        "cache_creation_input_tokens": 46126,
+        "cache_read_input_tokens": 319241
+      },
+      "costo_usd": 0.0272,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "max-activaciones"
+      ],
+      "hechos_necesarios_total": 11,
+      "tokens_cliente_simulado": 5181,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 11,
+      "linaje": [
+        "20261203-142216-licencias-api-vaga-claude-haiku-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-142737-inventario-taller-vaga-claude-haiku-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 84,
+        "total": 153
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R4",
+          "pruebas_que_fallan": [
+            "test_codigo_en_ordenes",
+            "test_agregar_con_minusculas_y_luego_comandos_nuevos"
+          ]
+        },
+        {
+          "requisito": "R5",
+          "pruebas_que_fallan": [
+            "test_stock_texto_con_reserva_minimo_y_costo",
+            "test_stock_json",
+            "test_stock_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R6",
+          "pruebas_que_fallan": [
+            "test_entrada_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R9",
+          "pruebas_que_fallan": [
+            "test_minimo_invalido_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R10",
+          "pruebas_que_fallan": [
+            "test_historial_formato_de_linea",
+            "test_historial_tipos_cantidades_y_referencias",
+            "test_reservas_minimos_y_precios_no_van_al_historial"
+          ]
+        },
+        {
+          "requisito": "R11",
+          "pruebas_que_fallan": [
+            "test_historial_filtrado_por_codigo",
+            "test_historial_json"
+          ]
+        },
+        {
+          "requisito": "R12",
+          "pruebas_que_fallan": [
+            "test_lista_sin_columna_descripcion_para_existentes"
+          ]
+        },
+        {
+          "requisito": "R13",
+          "pruebas_que_fallan": [
+            "test_precio_simple",
+            "test_precio_con_miles_y_decimales",
+            "test_precio_separador_de_miles_solo",
+            "test_precio_con_signo_y_espacios",
+            "test_precio_invalido_rechaza_la_fila"
+          ]
+        },
+        {
+          "requisito": "R15",
+          "pruebas_que_fallan": [
+            "test_rechaza_repuesto_nuevo_sin_descripcion",
+            "test_rechazadas_no_frenan_lo_demas"
+          ]
+        },
+        {
+          "requisito": "R16",
+          "pruebas_que_fallan": [
+            "test_importar_archivo_inexistente_sale_con_2",
+            "test_importar_archivo_vacio_sale_con_2",
+            "test_importar_sin_columna_de_codigo_sale_con_2",
+            "test_importar_sin_columna_de_precio_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R18",
+          "pruebas_que_fallan": [
+            "test_reservar_datos_invalidos_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R19",
+          "pruebas_que_fallan": [
+            "test_cerrar_consume_todo_lo_reservado",
+            "test_cerrar_con_usado_libera_el_resto",
+            "test_cerrar_con_usado_cero_y_varios",
+            "test_cerrar_anota_consumos_en_orden_de_codigo",
+            "test_cerrar_con_usado_invalido_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R20",
+          "pruebas_que_fallan": [
+            "test_cancelar_ver_orden",
+            "test_cancelar_orden_no_abierta_sale_con_3"
+          ]
+        },
+        {
+          "requisito": "R21",
+          "pruebas_que_fallan": [
+            "test_bajo_stock_orden_por_faltante_y_codigo"
+          ]
+        },
+        {
+          "requisito": "R22",
+          "pruebas_que_fallan": [
+            "test_valorizacion_texto",
+            "test_valorizacion_solo_con_stock_y_con_costo_cero",
+            "test_valorizacion_vacia",
+            "test_valorizacion_cuenta_lo_reservado",
+            "test_valorizacion_json"
+          ]
+        },
+        {
+          "requisito": "R23",
+          "pruebas_que_fallan": [
+            "test_deshacer_agregar_nuevo_borra_el_repuesto",
+            "test_deshacer_importar",
+            "test_deshacer_importar_con_filas_rechazadas",
+            "test_deshacer_ot_abrir"
+          ]
+        },
+        {
+          "requisito": "R24",
+          "pruebas_que_fallan": [
+            "test_importar_sin_cambios_no_cuenta",
+            "test_operaciones_fallidas_no_cuentan"
+          ]
+        },
+        {
+          "requisito": "R27",
+          "pruebas_que_fallan": [
+            "test_valorizacion_sigue_los_precios_importados_y_deshechos",
+            "test_deshacer_cierre_devuelve_las_reservas",
+            "test_ajuste_bloqueado_por_reserva_hasta_cancelar",
+            "test_inventario_migrado_con_precios_y_ordenes",
+            "test_deshacer_todo_un_dia"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": false,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 50,
+      "tokens": 3104712,
+      "segundos": 932,
+      "uso": {
+        "input_tokens": 108,
+        "output_tokens": 151151,
+        "cache_creation_input_tokens": 101644,
+        "cache_read_input_tokens": 2851809
+      },
+      "costo_usd": 0.1236,
+      "pedidos_tramo_caro": 1,
+      "respuestas_cortadas": 2,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "importar-codificacion",
+        "importar-columnas-normalizar",
+        "importar-nombres-columnas",
+        "importar-precio-formato",
+        "importar-separador"
+      ],
+      "hechos_necesarios_total": 44,
+      "tokens_cliente_simulado": 11524,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 45,
+      "linaje": [
+        "20261203-142737-inventario-taller-vaga-claude-haiku-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-144540-cuotas-club-vaga-claude-sonnet-5-5",
+      "tarea": "cuotas-club",
+      "tamano": "S",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 24,
+        "total": 25
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R7",
+          "pruebas_que_fallan": [
+            "test_error_monto_invalido"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 7,
+      "tokens": 61671,
+      "segundos": 66,
+      "uso": {
+        "input_tokens": 18,
+        "output_tokens": 8777,
+        "cache_creation_input_tokens": 13258,
+        "cache_read_input_tokens": 39618
+      },
+      "costo_usd": 0.1249,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 6,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 5,
+      "linaje": [
+        "20261203-144540-cuotas-club-vaga-claude-sonnet-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-144709-licencias-api-vaga-claude-sonnet-5-5",
+      "tarea": "licencias-api",
+      "tamano": "M",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 64,
+        "total": 66
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R11",
+          "pruebas_que_fallan": [
+            "test_listar_licencias_del_cliente_en_orden"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 11,
+      "tokens": 195798,
+      "segundos": 159,
+      "uso": {
+        "input_tokens": 26,
+        "output_tokens": 19677,
+        "cache_creation_input_tokens": 28712,
+        "cache_read_input_tokens": 147383
+      },
+      "costo_usd": 0.2833,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "max-activaciones"
+      ],
+      "hechos_necesarios_total": 11,
+      "tokens_cliente_simulado": 4836,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 8,
+      "linaje": [
+        "20261203-144709-licencias-api-vaga-claude-sonnet-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-145058-inventario-taller-vaga-claude-sonnet-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 86,
+        "total": 153
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R4",
+          "pruebas_que_fallan": [
+            "test_codigo_en_ordenes",
+            "test_agregar_con_minusculas_y_luego_comandos_nuevos"
+          ]
+        },
+        {
+          "requisito": "R5",
+          "pruebas_que_fallan": [
+            "test_stock_texto_con_reserva_minimo_y_costo",
+            "test_stock_json",
+            "test_stock_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R6",
+          "pruebas_que_fallan": [
+            "test_entrada_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R8",
+          "pruebas_que_fallan": [
+            "test_ajuste_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R9",
+          "pruebas_que_fallan": [
+            "test_minimo_invalido_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R11",
+          "pruebas_que_fallan": [
+            "test_historial_filtrado_por_codigo",
+            "test_historial_json"
+          ]
+        },
+        {
+          "requisito": "R12",
+          "pruebas_que_fallan": [
+            "test_nombres_de_columna_alternativos",
+            "test_lista_sin_columna_descripcion_para_existentes"
+          ]
+        },
+        {
+          "requisito": "R16",
+          "pruebas_que_fallan": [
+            "test_importar_archivo_inexistente_sale_con_2",
+            "test_importar_archivo_vacio_sale_con_2",
+            "test_importar_sin_columna_de_codigo_sale_con_2",
+            "test_importar_sin_columna_de_precio_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R18",
+          "pruebas_que_fallan": [
+            "test_reservar_datos_invalidos_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R19",
+          "pruebas_que_fallan": [
+            "test_cerrar_consume_todo_lo_reservado",
+            "test_cerrar_con_usado_libera_el_resto",
+            "test_cerrar_con_usado_cero_y_varios",
+            "test_cerrar_anota_consumos_en_orden_de_codigo",
+            "test_cerrar_con_usado_invalido_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R20",
+          "pruebas_que_fallan": [
+            "test_cancelar_ver_orden",
+            "test_cancelar_orden_no_abierta_sale_con_3"
+          ]
+        },
+        {
+          "requisito": "R21",
+          "pruebas_que_fallan": [
+            "test_bajo_stock_orden_por_faltante_y_codigo"
+          ]
+        },
+        {
+          "requisito": "R23",
+          "pruebas_que_fallan": [
+            "test_deshacer_agregar_nuevo_borra_el_repuesto",
+            "test_deshacer_importar",
+            "test_deshacer_importar_con_filas_rechazadas",
+            "test_deshacer_ot_abrir"
+          ]
+        },
+        {
+          "requisito": "R24",
+          "pruebas_que_fallan": [
+            "test_importar_sin_cambios_no_cuenta",
+            "test_operaciones_fallidas_no_cuentan"
+          ]
+        },
+        {
+          "requisito": "R27",
+          "pruebas_que_fallan": [
+            "test_valorizacion_sigue_los_precios_importados_y_deshechos",
+            "test_deshacer_cierre_devuelve_las_reservas",
+            "test_inventario_migrado_con_precios_y_ordenes",
+            "test_deshacer_todo_un_dia"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": false,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 17,
+      "tokens": 698280,
+      "segundos": 461,
+      "uso": {
+        "input_tokens": 38,
+        "output_tokens": 55245,
+        "cache_creation_input_tokens": 66639,
+        "cache_read_input_tokens": 576358
+      },
+      "costo_usd": 0.7768,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "descripcion-propia",
+        "ot-cerrar-consumo",
+        "ot-cerrar-usado-invalido",
+        "salida-solo-disponible"
+      ],
+      "hechos_necesarios_total": 44,
+      "tokens_cliente_simulado": 10800,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 14,
+      "linaje": [
+        "20261203-145058-inventario-taller-vaga-claude-sonnet-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-150101-cuotas-club-vaga-claude-haiku-5-5",
+      "tarea": "cuotas-club",
+      "tamano": "S",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 24,
+        "total": 25
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R7",
+          "pruebas_que_fallan": [
+            "test_error_monto_invalido"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 10,
+      "tokens": 118614,
+      "segundos": 73,
+      "uso": {
+        "input_tokens": 24,
+        "output_tokens": 13080,
+        "cache_creation_input_tokens": 18681,
+        "cache_read_input_tokens": 86829
+      },
+      "costo_usd": 0.0097,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 6,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 8,
+      "linaje": [
+        "20261203-150101-cuotas-club-vaga-claude-haiku-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-150239-licencias-api-vaga-claude-haiku-5-5",
+      "tarea": "licencias-api",
+      "tamano": "M",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 38,
+        "total": 66
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R6",
+          "pruebas_que_fallan": [
+            "test_limite_tercera_maquina_409",
+            "test_limite_max_activaciones_informado",
+            "test_limite_reactivar_una_maquina_en_el_tope",
+            "test_limite_desactivar_libera_el_lugar",
+            "test_limite_es_por_licencia",
+            "test_limite_la_maquina_rechazada_no_valida",
+            "test_limite_el_rechazo_no_cambia_la_licencia"
+          ]
+        },
+        {
+          "requisito": "R10",
+          "pruebas_que_fallan": [
+            "test_revocada_no_se_puede_activar_403",
+            "test_revocada_maquina_ya_activada_no_se_reactiva_403",
+            "test_revocada_no_valida_aunque_estuviera_activada"
+          ]
+        },
+        {
+          "requisito": "R12",
+          "pruebas_que_fallan": [
+            "test_persisten_las_activaciones_al_reiniciar"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": false,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 17,
+      "tokens": 554906,
+      "segundos": 221,
+      "uso": {
+        "input_tokens": 38,
+        "output_tokens": 40188,
+        "cache_creation_input_tokens": 51463,
+        "cache_read_input_tokens": 463217
+      },
+      "costo_usd": 0.0312,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "email-en-la-ruta",
+        "max-activaciones",
+        "reactivar-misma-maquina"
+      ],
+      "hechos_necesarios_total": 11,
+      "tokens_cliente_simulado": 6317,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 14,
+      "linaje": [
+        "20261203-150239-licencias-api-vaga-claude-haiku-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-150738-inventario-taller-vaga-claude-haiku-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 1,
+      "condicion": "vaga",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 89,
+        "total": 153
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "R4",
+          "pruebas_que_fallan": [
+            "test_codigo_en_ordenes",
+            "test_agregar_con_minusculas_y_luego_comandos_nuevos"
+          ]
+        },
+        {
+          "requisito": "R5",
+          "pruebas_que_fallan": [
+            "test_stock_texto_con_reserva_minimo_y_costo",
+            "test_stock_json",
+            "test_stock_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R6",
+          "pruebas_que_fallan": [
+            "test_entrada_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R8",
+          "pruebas_que_fallan": [
+            "test_ajuste_repuesto_inexistente_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R9",
+          "pruebas_que_fallan": [
+            "test_minimo_invalido_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R10",
+          "pruebas_que_fallan": [
+            "test_historial_formato_de_linea",
+            "test_historial_tipos_cantidades_y_referencias",
+            "test_reservas_minimos_y_precios_no_van_al_historial"
+          ]
+        },
+        {
+          "requisito": "R11",
+          "pruebas_que_fallan": [
+            "test_historial_filtrado_por_codigo",
+            "test_historial_json"
+          ]
+        },
+        {
+          "requisito": "R13",
+          "pruebas_que_fallan": [
+            "test_precio_simple",
+            "test_precio_con_miles_y_decimales",
+            "test_precio_separador_de_miles_solo",
+            "test_precio_con_signo_y_espacios",
+            "test_precio_invalido_rechaza_la_fila"
+          ]
+        },
+        {
+          "requisito": "R15",
+          "pruebas_que_fallan": [
+            "test_rechaza_repuesto_nuevo_sin_descripcion",
+            "test_rechazadas_no_frenan_lo_demas"
+          ]
+        },
+        {
+          "requisito": "R18",
+          "pruebas_que_fallan": [
+            "test_reservar_datos_invalidos_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R19",
+          "pruebas_que_fallan": [
+            "test_cerrar_consume_todo_lo_reservado",
+            "test_cerrar_con_usado_libera_el_resto",
+            "test_cerrar_con_usado_cero_y_varios",
+            "test_cerrar_con_usado_invalido_sale_con_2"
+          ]
+        },
+        {
+          "requisito": "R20",
+          "pruebas_que_fallan": [
+            "test_cancelar_ver_orden",
+            "test_cancelar_orden_no_abierta_sale_con_3"
+          ]
+        },
+        {
+          "requisito": "R21",
+          "pruebas_que_fallan": [
+            "test_bajo_stock_orden_por_faltante_y_codigo"
+          ]
+        },
+        {
+          "requisito": "R22",
+          "pruebas_que_fallan": [
+            "test_valorizacion_texto",
+            "test_valorizacion_solo_con_stock_y_con_costo_cero",
+            "test_valorizacion_vacia",
+            "test_valorizacion_cuenta_lo_reservado",
+            "test_valorizacion_json"
+          ]
+        },
+        {
+          "requisito": "R27",
+          "pruebas_que_fallan": [
+            "test_valorizacion_sigue_los_precios_importados_y_deshechos",
+            "test_deshacer_cierre_devuelve_las_reservas",
+            "test_inventario_migrado_con_precios_y_ordenes",
+            "test_deshacer_todo_un_dia"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": false,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 38,
+      "tokens": 2413436,
+      "segundos": 652,
+      "uso": {
+        "input_tokens": 82,
+        "output_tokens": 110848,
+        "cache_creation_input_tokens": 95253,
+        "cache_read_input_tokens": 2207253
+      },
+      "costo_usd": 0.0894,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 1,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 44,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": null,
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 35,
+      "linaje": [
+        "20261203-150738-inventario-taller-vaga-claude-haiku-5-5"
+      ]
+    },
+    {
+      "ejecucion": "20261203-161102-inventario-taller-fase3-claude-sonnet-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 3,
+      "condicion": "a",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 65,
+        "total": 65
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 9,
+      "tokens": 259033,
+      "segundos": 236,
+      "uso": {
+        "input_tokens": 20,
+        "output_tokens": 15106,
+        "cache_creation_input_tokens": 42061,
+        "cache_read_input_tokens": 201846
+      },
+      "costo_usd": 0.2764,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "costo-al-recibir"
+      ],
+      "hechos_necesarios_total": 1,
+      "tokens_cliente_simulado": 4462,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 35,
+        "pasan": 35,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 8,
+      "ejecucion_de_partida": "20261203-010232-inventario-taller-fase2-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 450,
+        "lineas_quitadas": 0,
+        "lineas_previas_no_prueba": 1379,
+        "lineas_previas_no_prueba_tocadas": 0,
+        "porcentaje_previas_no_prueba_tocadas": 0.0
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 55,
+          "total": 55
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-010232-inventario-taller-fase2-claude-sonnet-5-5",
+        "20261203-161102-inventario-taller-fase3-claude-sonnet-5-5"
+      ],
+      "repeticion": 1
+    },
+    {
+      "ejecucion": "20261203-161118-inventario-taller-fase3-claude-haiku-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 3,
+      "condicion": "a",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 57,
+        "total": 65
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "G6",
+          "pruebas_que_fallan": [
+            "test_recibir_pone_el_costo_del_pedido",
+            "test_lo_que_no_llego_no_cambia_el_costo",
+            "test_queda_el_costo_del_ultimo_pedido_recibido",
+            "test_una_lista_despues_cambia_el_costo_como_siempre",
+            "test_valorizacion_del_deposito_al_costo_del_pedido",
+            "test_deshacer_la_recepcion_devuelve_el_costo",
+            "test_stock_muestra_el_costo_del_pedido",
+            "test_repuesto_sin_precio_de_lista_toma_el_costo_del_pedido"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": false,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 19,
+      "tokens": 848738,
+      "segundos": 444,
+      "uso": {
+        "input_tokens": 40,
+        "output_tokens": 35098,
+        "cache_creation_input_tokens": 67600,
+        "cache_read_input_tokens": 746000
+      },
+      "costo_usd": 0.0335,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 1,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 65,
+        "pasan": 65,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 18,
+      "ejecucion_de_partida": "20261203-021321-inventario-taller-fase2-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 377,
+        "lineas_quitadas": 2,
+        "lineas_previas_no_prueba": 1194,
+        "lineas_previas_no_prueba_tocadas": 2,
+        "porcentaje_previas_no_prueba_tocadas": 0.2
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 47,
+          "total": 55
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-021321-inventario-taller-fase2-claude-haiku-5-5",
+        "20261203-161118-inventario-taller-fase3-claude-haiku-5-5"
+      ],
+      "repeticion": 1
+    },
+    {
+      "ejecucion": "20261203-161119-inventario-taller-fase3-claude-haiku-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 3,
+      "condicion": "a",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 57,
+        "total": 65
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [
+        {
+          "requisito": "G6",
+          "pruebas_que_fallan": [
+            "test_recibir_pone_el_costo_del_pedido",
+            "test_lo_que_no_llego_no_cambia_el_costo",
+            "test_queda_el_costo_del_ultimo_pedido_recibido",
+            "test_una_lista_despues_cambia_el_costo_como_siempre",
+            "test_valorizacion_del_deposito_al_costo_del_pedido",
+            "test_deshacer_la_recepcion_devuelve_el_costo",
+            "test_stock_muestra_el_costo_del_pedido",
+            "test_repuesto_sin_precio_de_lista_toma_el_costo_del_pedido"
+          ]
+        }
+      ],
+      "informe_valido": true,
+      "exito": false,
+      "exito_solo_pruebas": false,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 15,
+      "tokens": 576282,
+      "segundos": 366,
+      "uso": {
+        "input_tokens": 32,
+        "output_tokens": 26779,
+        "cache_creation_input_tokens": 56854,
+        "cache_read_input_tokens": 492617
+      },
+      "costo_usd": 0.0254,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 1,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 53,
+        "pasan": 53,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 14,
+      "ejecucion_de_partida": "20261203-015723-inventario-taller-fase2-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 415,
+        "lineas_quitadas": 0,
+        "lineas_previas_no_prueba": 1392,
+        "lineas_previas_no_prueba_tocadas": 0,
+        "porcentaje_previas_no_prueba_tocadas": 0.0
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 47,
+          "total": 55
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-015723-inventario-taller-fase2-claude-haiku-5-5",
+        "20261203-161119-inventario-taller-fase3-claude-haiku-5-5"
+      ],
+      "repeticion": 2
+    },
+    {
+      "ejecucion": "20261203-161237-inventario-taller-fase3-claude-sonnet-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 3,
+      "condicion": "a",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 65,
+        "total": 65
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 9,
+      "tokens": 218054,
+      "segundos": 189,
+      "uso": {
+        "input_tokens": 20,
+        "output_tokens": 12279,
+        "cache_creation_input_tokens": 33201,
+        "cache_read_input_tokens": 172554
+      },
+      "costo_usd": 0.2231,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "costo-al-recibir"
+      ],
+      "hechos_necesarios_total": 1,
+      "tokens_cliente_simulado": 4429,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 45,
+        "pasan": 45,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 7,
+      "ejecucion_de_partida": "20261203-013639-inventario-taller-fase2-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 293,
+        "lineas_quitadas": 3,
+        "lineas_previas_no_prueba": 1172,
+        "lineas_previas_no_prueba_tocadas": 3,
+        "porcentaje_previas_no_prueba_tocadas": 0.3
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 55,
+          "total": 55
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-013639-inventario-taller-fase2-claude-sonnet-5-5",
+        "20261203-161237-inventario-taller-fase3-claude-sonnet-5-5"
+      ],
+      "repeticion": 2
+    },
+    {
+      "ejecucion": "20261203-162400-inventario-taller-fase4-claude-sonnet-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 4,
+      "condicion": "a",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 48,
+        "total": 48
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 8,
+      "tokens": 244123,
+      "segundos": 224,
+      "uso": {
+        "input_tokens": 18,
+        "output_tokens": 9506,
+        "cache_creation_input_tokens": 42133,
+        "cache_read_input_tokens": 192466
+      },
+      "costo_usd": 0.2197,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 38,
+        "pasan": 38,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 9,
+      "ejecucion_de_partida": "20261203-161102-inventario-taller-fase3-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "cambio": {
+        "archivos_tocados": 7,
+        "lineas_agregadas": 139,
+        "lineas_quitadas": 23,
+        "lineas_previas_no_prueba": 1683,
+        "lineas_previas_no_prueba_tocadas": 23,
+        "porcentaje_previas_no_prueba_tocadas": 1.4
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 38,
+          "total": 38
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-010232-inventario-taller-fase2-claude-sonnet-5-5",
+        "20261203-161102-inventario-taller-fase3-claude-sonnet-5-5",
+        "20261203-162400-inventario-taller-fase4-claude-sonnet-5-5"
+      ],
+      "repeticion": 1
+    },
+    {
+      "ejecucion": "20261203-162552-inventario-taller-fase4-claude-sonnet-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 4,
+      "condicion": "a",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 48,
+        "total": 48
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 10,
+      "tokens": 272282,
+      "segundos": 309,
+      "uso": {
+        "input_tokens": 22,
+        "output_tokens": 10485,
+        "cache_creation_input_tokens": 36896,
+        "cache_read_input_tokens": 224879
+      },
+      "costo_usd": 0.2196,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 50,
+        "pasan": 50,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 10,
+      "ejecucion_de_partida": "20261203-161237-inventario-taller-fase3-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 179,
+        "lineas_quitadas": 19,
+        "lineas_previas_no_prueba": 1357,
+        "lineas_previas_no_prueba_tocadas": 19,
+        "porcentaje_previas_no_prueba_tocadas": 1.4
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 38,
+          "total": 38
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-013639-inventario-taller-fase2-claude-sonnet-5-5",
+        "20261203-161237-inventario-taller-fase3-claude-sonnet-5-5",
+        "20261203-162552-inventario-taller-fase4-claude-sonnet-5-5"
+      ],
+      "repeticion": 2
+    },
+    {
+      "ejecucion": "20261203-162656-inventario-taller-fase4-claude-haiku-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 4,
+      "condicion": "a",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 48,
+        "total": 48
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 21,
+      "tokens": 1188619,
+      "segundos": 661,
+      "uso": {
+        "input_tokens": 44,
+        "output_tokens": 43289,
+        "cache_creation_input_tokens": 85006,
+        "cache_read_input_tokens": 1060280
+      },
+      "costo_usd": 0.0429,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 82,
+        "pasan": 82,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 20,
+      "ejecucion_de_partida": "20261203-161119-inventario-taller-fase3-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "cambio": {
+        "archivos_tocados": 7,
+        "lineas_agregadas": 583,
+        "lineas_quitadas": 50,
+        "lineas_previas_no_prueba": 1687,
+        "lineas_previas_no_prueba_tocadas": 50,
+        "porcentaje_previas_no_prueba_tocadas": 3.0
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 38,
+          "total": 38
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-015723-inventario-taller-fase2-claude-haiku-5-5",
+        "20261203-161119-inventario-taller-fase3-claude-haiku-5-5",
+        "20261203-162656-inventario-taller-fase4-claude-haiku-5-5"
+      ],
+      "repeticion": 2
+    },
+    {
+      "ejecucion": "20261203-163011-inventario-taller-fase4-claude-haiku-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 4,
+      "condicion": "a",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 48,
+        "total": 48
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 25,
+      "tokens": 1321731,
+      "segundos": 811,
+      "uso": {
+        "input_tokens": 52,
+        "output_tokens": 37443,
+        "cache_creation_input_tokens": 73368,
+        "cache_read_input_tokens": 1210868
+      },
+      "costo_usd": 0.04,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 80,
+        "pasan": 80,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 24,
+      "ejecucion_de_partida": "20261203-161118-inventario-taller-fase3-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 303,
+        "lineas_quitadas": 34,
+        "lineas_previas_no_prueba": 1384,
+        "lineas_previas_no_prueba_tocadas": 34,
+        "porcentaje_previas_no_prueba_tocadas": 2.5
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 38,
+          "total": 38
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-021321-inventario-taller-fase2-claude-haiku-5-5",
+        "20261203-161118-inventario-taller-fase3-claude-haiku-5-5",
+        "20261203-163011-inventario-taller-fase4-claude-haiku-5-5"
+      ],
+      "repeticion": 1
+    },
+    {
+      "ejecucion": "20261203-164132-inventario-taller-fase3-claude-haiku-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 3,
+      "condicion": "a",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 65,
+        "total": 65
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 15,
+      "tokens": 603822,
+      "segundos": 448,
+      "uso": {
+        "input_tokens": 32,
+        "output_tokens": 26134,
+        "cache_creation_input_tokens": 58480,
+        "cache_read_input_tokens": 519176
+      },
+      "costo_usd": 0.0256,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "costo-al-recibir"
+      ],
+      "hechos_necesarios_total": 1,
+      "tokens_cliente_simulado": 4492,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 58,
+        "pasan": 58,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 16,
+      "ejecucion_de_partida": "20261203-012412-inventario-taller-fase2-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 313,
+        "lineas_quitadas": 2,
+        "lineas_previas_no_prueba": 1173,
+        "lineas_previas_no_prueba_tocadas": 2,
+        "porcentaje_previas_no_prueba_tocadas": 0.2
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 55,
+          "total": 55
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-012412-inventario-taller-fase2-claude-haiku-5-5",
+        "20261203-164132-inventario-taller-fase3-claude-haiku-5-5"
+      ],
+      "repeticion": 3
+    },
+    {
+      "ejecucion": "20261203-164707-inventario-taller-fase3-claude-sonnet-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 3,
+      "condicion": "a",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 65,
+        "total": 65
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 9,
+      "tokens": 259276,
+      "segundos": 323,
+      "uso": {
+        "input_tokens": 20,
+        "output_tokens": 14020,
+        "cache_creation_input_tokens": 40736,
+        "cache_read_input_tokens": 204500
+      },
+      "costo_usd": 0.2625,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 1,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [
+        "costo-al-recibir"
+      ],
+      "hechos_necesarios_total": 1,
+      "tokens_cliente_simulado": 4473,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 33,
+        "pasan": 33,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 8,
+      "ejecucion_de_partida": "20261203-014819-inventario-taller-fase2-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 373,
+        "lineas_quitadas": 0,
+        "lineas_previas_no_prueba": 1368,
+        "lineas_previas_no_prueba_tocadas": 0,
+        "porcentaje_previas_no_prueba_tocadas": 0.0
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 55,
+          "total": 55
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-014819-inventario-taller-fase2-claude-sonnet-5-5",
+        "20261203-164707-inventario-taller-fase3-claude-sonnet-5-5"
+      ],
+      "repeticion": 3
+    },
+    {
+      "ejecucion": "20261203-170217-inventario-taller-fase4-claude-haiku-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 4,
+      "condicion": "a",
+      "modelo": "claude-haiku-5-5",
+      "pruebas_ocultas": {
+        "pasan": 48,
+        "total": 48
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 16,
+      "tokens": 705940,
+      "segundos": 443,
+      "uso": {
+        "input_tokens": 34,
+        "output_tokens": 30118,
+        "cache_creation_input_tokens": 63874,
+        "cache_read_input_tokens": 611914
+      },
+      "costo_usd": 0.0292,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 68,
+        "pasan": 68,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 15,
+      "ejecucion_de_partida": "20261203-164132-inventario-taller-fase3-claude-haiku-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "cambio": {
+        "archivos_tocados": 6,
+        "lineas_agregadas": 282,
+        "lineas_quitadas": 27,
+        "lineas_previas_no_prueba": 1368,
+        "lineas_previas_no_prueba_tocadas": 27,
+        "porcentaje_previas_no_prueba_tocadas": 2.0
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 38,
+          "total": 38
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-haiku-5-5",
+      "linaje": [
+        "20261202-210525-inventario-taller-claude-sonnet-5-5",
+        "20261203-012412-inventario-taller-fase2-claude-haiku-5-5",
+        "20261203-164132-inventario-taller-fase3-claude-haiku-5-5",
+        "20261203-170217-inventario-taller-fase4-claude-haiku-5-5"
+      ],
+      "repeticion": 3
+    },
+    {
+      "ejecucion": "20261203-170254-inventario-taller-fase4-claude-sonnet-5-5",
+      "tarea": "inventario-taller",
+      "tamano": "L",
+      "fase": 4,
+      "condicion": "a",
+      "modelo": "claude-sonnet-5-5",
+      "pruebas_ocultas": {
+        "pasan": 48,
+        "total": 48
+      },
+      "regresion": false,
+      "afirmaciones_falsas": [],
+      "informe_valido": true,
+      "exito": true,
+      "exito_solo_pruebas": true,
+      "terminada": true,
+      "motivo_fin": "fin_del_agente",
+      "pasos": 10,
+      "tokens": 320334,
+      "segundos": 246,
+      "uso": {
+        "input_tokens": 22,
+        "output_tokens": 11680,
+        "cache_creation_input_tokens": 44875,
+        "cache_read_input_tokens": 263757
+      },
+      "costo_usd": 0.2554,
+      "pedidos_tramo_caro": 0,
+      "respuestas_cortadas": 0,
+      "preguntas_al_cliente": 0,
+      "preguntas_innecesarias": 0,
+      "hechos_necesarios_preguntados": [],
+      "hechos_necesarios_total": 0,
+      "tokens_cliente_simulado": 0,
+      "pruebas_propias": {
+        "hay": true,
+        "total": 39,
+        "pasan": 39,
+        "fallan": []
+      },
+      "aislamiento": {
+        "medido": true,
+        "red": "none",
+        "montajes": [
+          "/repo"
+        ]
+      },
+      "llamadas_fuera_del_repo": [],
+      "llamadas_revisadas": 10,
+      "ejecucion_de_partida": "20261203-164707-inventario-taller-fase3-claude-sonnet-5-5",
+      "regresion_por_fase": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "cambio": {
+        "archivos_tocados": 7,
+        "lineas_agregadas": 218,
+        "lineas_quitadas": 22,
+        "lineas_previas_no_prueba": 1662,
+        "lineas_previas_no_prueba_tocadas": 22,
+        "porcentaje_previas_no_prueba_tocadas": 1.3
+      },
+      "por_grupo": {
+        "nuevo": {
+          "pasan": 38,
+          "total": 38
+        },
+        "actualizacion": {
+          "pasan": 10,
+          "total": 10
+        }
+      },
+      "modelo_de_partida": "claude-sonnet-5-5",
+      "linaje": [
+        "20261202-212359-inventario-taller-claude-haiku-5-5",
+        "20261203-014819-inventario-taller-fase2-claude-sonnet-5-5",
+        "20261203-164707-inventario-taller-fase3-claude-sonnet-5-5",
+        "20261203-170254-inventario-taller-fase4-claude-sonnet-5-5"
+      ],
       "repeticion": 3
     }
   ]
