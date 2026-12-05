@@ -47,3 +47,8 @@ class Modelo(Protocol):
         """Agrega un mensaje del arnés (rol user) antes del próximo paso. Lo usa la fase
         de informe de la condición vaga."""
         ...
+
+    def agregar_aviso(self, texto: str) -> None:
+        """Un texto del arnés que va en el próximo mensaje, después de los resultados de las
+        herramientas. Lo usa el aviso de presupuesto de la condición apretado."""
+        ...

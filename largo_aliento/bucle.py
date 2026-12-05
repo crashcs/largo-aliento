@@ -13,6 +13,10 @@ termina su turno sin llamar herramientas, el arnés le manda ese mensaje (evento
 es write_file sobre informe.json. Cualquier otra vuelve como error y queda en el
 registro como `llamada_bloqueada`. Cuenta para los mismos límites. Si el agente
 vuelve a terminar, la ejecución termina como siempre (con o sin informe válido).
+
+Aviso de presupuesto (condición apretado, `aviso`): cuando al agente le quedan
+`aviso[0]` respuestas, el arnés agrega el texto `aviso[1]` (con {quedan}) al próximo
+mensaje, junto a los resultados de las herramientas (evento `aviso_presupuesto`).
 """
 
 import time
@@ -48,7 +52,8 @@ class Limites:
 
 def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: str,
                  limites: Limites, registro: Registro, reloj=time.monotonic, cliente=None,
-                 condicion: str | None = None, mensaje_informe: str | None = None) -> dict:
+                 condicion: str | None = None, mensaje_informe: str | None = None,
+                 aviso: tuple[int, str] | None = None) -> dict:
     """Devuelve {"terminada": bool, "motivo": str, "pasos", "tokens", "segundos"}."""
     inicio = reloj()
     tokens = 0
@@ -108,6 +113,12 @@ def correr_bucle(modelo: Modelo, ejecutor: Ejecutor, sistema: str, instruccion: 
                 resultados = None
                 continue
             return resumen(True, "fin_del_agente")
+
+        quedan = limites.max_pasos - pasos
+        if aviso is not None and quedan == aviso[0]:
+            texto = aviso[1].format(quedan=quedan)
+            registro.evento("aviso_presupuesto", paso=pasos, quedan=quedan, mensaje=texto)
+            modelo.agregar_aviso(texto)
 
         resultados = []
         for llamada in turno.llamadas:

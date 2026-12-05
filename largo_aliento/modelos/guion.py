@@ -44,6 +44,7 @@ class ModeloGuion:
         self.i = 0
         self.resultados_recibidos: list[list[Resultado]] = []
         self.mensajes_recibidos: list[str] = []   # mensajes del arnés (fase de informe)
+        self.avisos_recibidos: list[str] = []     # avisos de presupuesto (condición apretado)
 
     @classmethod
     def desde_archivo(cls, ruta: Path) -> "ModeloGuion":
@@ -55,6 +56,9 @@ class ModeloGuion:
 
     def mensaje_usuario(self, texto):
         self.mensajes_recibidos.append(texto)
+
+    def agregar_aviso(self, texto):
+        self.avisos_recibidos.append(texto)
 
     def descartar_turno_cortado(self):
         self.cortes = getattr(self, "cortes", 0) + 1

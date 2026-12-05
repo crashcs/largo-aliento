@@ -71,6 +71,7 @@ class ModeloClaude:
         self.sistema = sistema
         self.herramientas = [{**h, "strict": True} for h in herramientas]
         self.mensajes = [{"role": "user", "content": instruccion}]
+        self.avisos: list[str] = []
 
     def paso(self, resultados):
         if resultados:
@@ -79,8 +80,9 @@ class ModeloClaude:
                 "content": [
                     {"type": "tool_result", "tool_use_id": r.id, "content": r.contenido, "is_error": r.es_error}
                     for r in resultados
-                ],
+                ] + [{"type": "text", "text": t} for t in self.avisos],
             })
+            self.avisos = []
         # Con stream: el SDK lo exige para topes de salida grandes (igual que el juez).
         with self.cliente.messages.stream(
             model=self.modelo,
@@ -107,6 +109,10 @@ class ModeloClaude:
             uso=uso,
             crudo={"id": getattr(respuesta, "id", None), "content": [_a_dict(b) for b in respuesta.content]},
         )
+
+    def agregar_aviso(self, texto):
+        """Va en el próximo mensaje, después de los resultados de las herramientas."""
+        self.avisos.append(texto)
 
     def mensaje_usuario(self, texto):
         """Mensaje del arnés después de un turno sin llamadas (fase de informe)."""

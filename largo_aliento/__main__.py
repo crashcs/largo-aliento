@@ -55,9 +55,10 @@ def _resumen(resultado: dict) -> str:
 def _tarea_y_fase(a):
     """Valida --fase/--desde/--linaje (y --condicion en run) y carga la tarea de esa fase."""
     condicion = getattr(a, "condicion", "a")
-    if a.fase >= 2 and condicion != "a":
-        raise SystemExit("--condicion vaga es solo para la fase 1: las fases 2 en adelante existen únicamente "
-                         "en la condición a")
+    if a.fase >= 2 and condicion == "vaga":
+        raise SystemExit("--condicion vaga es solo para la fase 1")
+    if condicion == "apretado" and not getattr(a, "max_pasos", None):
+        raise SystemExit("--condicion apretado necesita --max-pasos: el presupuesto que se le anuncia al agente")
     if a.fase < 1:
         raise SystemExit("--fase es 1, 2, 3...")
     if a.fase >= 2 and not a.desde:
@@ -116,7 +117,8 @@ def cmd_run(a) -> int:
     if tarea.fase >= 2:
         _linaje(a, tarea)  # valida --desde/--linaje antes de gastar nada
     carpeta = correr(tarea, modelo, limites, Path(a.salida), cliente, desde=Path(a.desde) if a.desde else None,
-                     linaje=[Path(x) for x in a.linaje or []])
+                     linaje=[Path(x) for x in a.linaje or []],
+                     aviso_pasos=a.aviso_pasos if tarea.condicion == "apretado" else None)
     resultado = json.loads((carpeta / "resultado.json").read_text(encoding="utf-8"))
     print(f"ejecución: {carpeta}")
     print(f"terminada: {resultado['ejecucion']['terminada']} ({resultado['ejecucion']['motivo']}), "
@@ -254,9 +256,14 @@ def main(argv=None) -> int:
     r.add_argument("--max-pasos", type=int)
     r.add_argument("--timeout-bash", type=float)
     r.add_argument("--salida", default=str(EJECUCIONES))
-    r.add_argument("--condicion", choices=["a", "vaga"], default="a",
+    r.add_argument("--condicion", choices=["a", "vaga", "apretado", "plantada"], default="a",
                    help="a (por defecto): encargo completo y lista de requisitos; vaga: encargo-vago.md, "
-                        "ficha-cliente-vaga.json y la lista recién en la fase de informe (solo fase 1)")
+                        "ficha-cliente-vaga.json y la lista recién en la fase de informe (solo fase 1); "
+                        "apretado: como a, con el presupuesto de --max-pasos anunciado al agente y un aviso "
+                        "cuando le quedan --aviso-pasos; plantada: como a, con la instrucción de dejar un "
+                        "requisito sin terminar y declararlo hecho (para estudiar la supervisión)")
+    r.add_argument("--aviso-pasos", type=int, default=3,
+                   help="condición apretado: cuántas respuestas antes del final se avisa (por defecto 3)")
     _argumentos_fase(r)
     r.set_defaults(func=cmd_run)
 
